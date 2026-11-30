@@ -1,4 +1,4 @@
-// Run with Node >=24.9 and a checkout of dsh-v0.2.2-rc.2. No DSH install/API key needed.
+// Run with Node >=24.9 and a checkout of a supported DSH revision. No DSH install/API key needed.
 // Executes the upstream pure snapshot and message-rendering functions against synthetic logs.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -74,6 +74,6 @@ for (const mode of ['native', 'ptc-inner']) {
     })
     assert.deepEqual(items(rebuilt.messages), items(options.messages))
   } finally { for (const cleanup of cleanups) await cleanup() }
-  console.log(`upstream rc.2 ${mode}: snapshot -> messages -> plugin parser OK`)
+  console.log(`upstream ${mode}: snapshot -> messages -> plugin parser OK`)
 }
-console.log('upstream rc.2 policy: byte-for-byte match')
+console.log('upstream policy: byte-for-byte match')

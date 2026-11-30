@@ -1,6 +1,6 @@
 # DSH Go 适配
 
-官方 DSH Go 的本机引擎可以在聊天页打开原生咨询面板。已发布的插件 v1.3.1 支持右侧栏「信息 → 审批咨询」和「对话详情 → 插件」。本分支在聊天输入框的「＋」菜单增加了「审批咨询」，直接打开同一个底部面板。这个入口随插件安装生效，适用于官方 v1.0.15、v1.2.0 的原生插件协议。[v1.3.1 发布包](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.3.1) · [Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/slots.md#L103-L129)
+官方 DSH Go 的本机引擎可以在聊天页打开原生咨询面板。已发布的插件 v1.3.1 支持右侧栏「信息 → 审批咨询」和「对话详情 → 插件」。本分支在聊天输入框的「＋」菜单增加了「审批咨询」，直接打开同一个底部面板。这个入口随插件安装生效，已通过官方 v1.0.15、v1.2.0、v1.5.0 的原生协议检查（v1.5.0 尚未做真机验收）。[v1.3.1 发布包](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.3.1) · [Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/slots.md#L103-L129)
 
 ## 在审批卡旁咨询
 
@@ -12,6 +12,8 @@
 审批选择与阅读位置保存在当前设备。每次提问都按宿主提供的会话、选中的咨询记录及审批状态校验。打开或刷新面板只读取数据，产生模型调用需要显式提问或重评。原生面板使用 Go 的多行输入控件；单个问题上限为 600 个 Unicode 标量，同时遵守宿主字符限制和 Go 的动作大小限制。图片、预设编辑、双问和转达可在完整 DSH Web 面板使用。
 
 ## 安装到手机本机引擎
+
+新版推到 npm 后，在官方 App 的插件市场「全部」搜索 `dsh-approval-consult`，检查结果版本为 v1.4.0 或更新，再安装／更新。本机引擎需要时重启一次。索引刷新不是即时的；如果市场仍显示 v1.3.1，用下方方式测试新版，无须修改或重装 APK。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
 
 测试本分支时，可下载 PR 分支的源码，或在检出目录运行 `npm pack` 并解压。把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境，再在 Go 的本机终端执行：
 
