@@ -19,6 +19,35 @@ function approvalClient(names, overrides = {}) {
   return { ...h, answers, first: live, switchCard: () => { live = card('approval:2') }, switchSession: () => { activeSession = 'B' } }
 }
 
+test('new and legacy DSH approval sources bind to the current session and react to replacement', () => {
+  const live = { kind: 'approval', key: 'a', callId: '1' }
+  const question = { kind: 'question' }
+  for (const direct of [true, false]) {
+    const h = client(['bindUiSession', 'pendingOf', 'safeGet', 'safeSubscribe', 'subscribeStatus'], {
+      sessionSource: null, statusSource: null, statusSourceIsPendingMap: false,
+    })
+    const entries = new Map([['A', direct ? live : { pendingInteraction: live }], ['B', direct ? question : { pendingInteraction: question }]])
+    const listeners = new Set()
+    const source = {
+      getSnapshot: () => entries,
+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+    }
+    const uiSession = direct ? { pendingInteractions: source, get sessionStatus() { throw new Error('requires separate injection') } } : { sessionStatus: source }
+    h.ctx.bindUiSession(uiSession)
+    assert.equal(h.ctx.pendingOf('A'), live)
+    assert.equal(h.ctx.pendingOf('B'), null)
+    assert.equal(h.ctx.pendingOf('missing'), null)
+    let invalidated = 0
+    const off = h.ctx.subscribeStatus(() => { invalidated++ })
+    entries.delete('A')
+    for (const fn of listeners) fn()
+    assert.equal(invalidated, 1)
+    assert.equal(h.ctx.pendingOf('A'), null)
+    off()
+    assert.equal(listeners.size, 0)
+  }
+})
+
 test('decision re-reads the official card before the next React render', async () => {
   for (const change of ['switchCard', 'switchSession']) {
     const h = approvalClient(['decide'])

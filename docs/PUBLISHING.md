@@ -76,10 +76,11 @@
 | v1.2.0 | 2026-11-05 | `v1.2.0` | `dsh-approval-consult-1.2.0.tgz` | 适配 DSH 0.2.2-rc.1 + 独立审计 P2/P3 加固（安全回归 15 项） |
 | v1.1.5 | 2026-11-04 | `v1.1.5` | `dsh-approval-consult-1.1.5.tgz` | 重建审批生命周期闭环：附件读/传、模型提交、poll 与每秒后台同步 + 13 项回归 |
 
-## 发布步骤（建议）
+## 通过 GitHub Actions 发包（npm Trusted Publishing）
 
-1. 完成上面“还需要”的项；`npm test && npm run check` 全绿。
-2. `npm version <x.y.z>` + 更新 CHANGELOG。
-3. `npm publish --access public`（或先 `npm pack` 本地安装验证）。
-4. GitHub Release 附 `docs/assets/` 截图与 CHANGELOG。
-5. 在 README 顶部写清“DSH 版本范围 / 可选插件 / 安全默认值 / 数据路径”，避免用户踩坑。
+1. npm 包的 Settings → Trusted publishing 添加 GitHub Actions：组织或用户 `0tests`、仓库 `dsh-approval-consult`、工作流文件名 `publish.yml`、Environment 留空（当前发布任务未声明 environment）。启用直接发布 `npm publish`；只有 staged publish 权限不会让现有工作流成功。不配置长期 token。
+2. 更新 `package.json` 的版本和 CHANGELOG，合入 main 并等待 CI 全绿。在 Actions → Publish to npm 可手动运行打包验证；它只上传待检查的归档，不发布到 npm。
+3. 在已通过 CI 的 main 提交创建正式 GitHub Release（例如 tag `v1.4.0`，必须与包版本一致）。发布事件自动触发校验、测试、打包，再由独立任务用 OIDC 发布归档。预发布 Release 不会推送 npm。
+4. 验证 Actions 发包任务成功，且 `npm view dsh-approval-consult@1.4.0 version dist.integrity --json` 与 `npm view dsh-approval-consult dist-tags --json` 返回预期版本。市场是否索引到新版本另行确认，不把 npm 发布等同于 App 上架。
+
+[官方 npm Trusted Publishing 说明](https://docs.npmjs.com/trusted-publishers/)

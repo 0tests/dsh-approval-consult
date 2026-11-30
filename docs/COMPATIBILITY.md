@@ -36,6 +36,12 @@
 - `approval/request`、`tools/pre-execute`、`llm/stream`、`agent.inject()`、`PendingApproval.answer()`、`uiSession.adapter.current`、`sessionStatus` 与所用 slots 已核对源码。插件未包装 `Session.append()`，无需迁移 rc.2 的批量追加重载；未使用新版变更的锚点浮层定位 API。
 - CI 覆盖 Ubuntu/Windows × Node 20/24；Node 24 另外从固定提交加载官方纯函数，重放 native/PTC 审查请求并核对策略副本。
 
+## 1.3 DSH 0.2.3-alpha.3 / Go v1.5.0
+
+- Web 从 `uiSession.pendingInteractions` 读取当前待审批对象，不再依赖新版单独注入的 `uiSession.sessionStatus` 服务；旧宿主仍保留会话状态回退。插件使用宿主 React，不另装一份 React。
+- Node 20 是插件自身的下限；DSH 0.2.3-alpha.3 宿主另要求 `^24.22.3 || >=26.13.1`。
+- 新增 alpha.3 审查请求契约及 Go v1.5.0 原生桥接检查；这不等于已在新版 Desktop 或 Android 真机跑过完整审批。Go 的 App 与其 DSH 引擎版本要分开确认。
+
 ## 2. DSH 扩展面（必需）
 
 Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面板，无桥接时不注册；详情、安装和本阶段限制见 [DSH Go](DSH-GO.md)。
@@ -50,7 +56,7 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 | `shell.overlay` slot | 胶囊 + 面板入口 | 仅告警；面板不出现（不会崩溃页面） |
 | `conversation.chat.turnTail` slot | 对话流末尾「💬 审批咨询记录」入口 | 仅告警；仍可在面板内看线程 |
 | `ctx.locale` | 文案注册/绑定 | 回退 key 字符串（英文 key 形式） |
-| `ctx.uiSession`（sessionStatus / adapter.current） | 当前会话与 PendingApproval | 降级为仅 demo 模式渲染 |
+| `ctx.uiSession`（pendingInteractions 或 sessionStatus / adapter.current） | 当前会话与 PendingApproval | 降级为仅 demo 模式渲染 |
 
 ## 3. 可选依赖（自动检测，缺了也不报错）
 
