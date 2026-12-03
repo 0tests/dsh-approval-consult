@@ -1,93 +1,85 @@
-name: Publish to npm
-run-name: Publish ${{ inputs.release_tag || github.ref_name }} to npm
-
+name: Publish 1.4.1
+run-name: Publish v1.4.1 to GitHub and npm
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Required stable release tag (for example v1.4.0)'
-        required: true
-        type: string
+  push:
+    branches: ['release/ship-v1.4.1']
+    paths: ['.github/workflows/publish.yml']
 
 permissions: {}
+concurrency:
+  group: ship-v1.4.1
+  cancel-in-progress: false
+
+env:
+  RELEASE_COMMIT: 39daee08fcca78d2671ef1f019af2abbf1f1f3df
 
 jobs:
   verify:
-    if: >-
-      github.repository == '0tests/dsh-approval-consult' &&
-      (github.event_name != 'release' || !github.event.release.prerelease)
+    if: github.repository == '0tests/dsh-approval-consult' && github.ref == 'refs/heads/release/ship-v1.4.1'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Validate manually selected release
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
-            echo "::error::Run this workflow from main."
-            exit 1
-          fi
-          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Enter a stable release tag such as v1.4.0."
-            exit 1
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq \
-            '.draft == false and .prerelease == false and .published_at != null' | grep -Fx true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+          ref: 39daee08fcca78d2671ef1f019af2abbf1f1f3df
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify package name and release tag
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
+      - name: Verify exact release source and run tests
         run: |
-          node --input-type=commonjs <<'NODE'
-          const assert = require('node:assert/strict');
-          const pkg = require('./package.json');
-
-          assert.equal(pkg.name, 'dsh-approval-consult');
-          const tagRef = process.env.GITHUB_EVENT_NAME === 'release' ? process.env.GITHUB_REF :
-            process.env.RELEASE_TAG ? 'refs/tags/' + process.env.RELEASE_TAG : null;
-          if (tagRef) {
-            assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-            assert.equal(
-              tagRef,
-              'refs/tags/v' + pkg.version,
-              'Release tag must match package.json version (vX.Y.Z)'
-            );
-          }
-          NODE
-      - name: Check syntax and run tests
-        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          node -e 'const p = require("./package.json"); if (p.name !== "dsh-approval-consult" || p.version !== "1.4.1") process.exit(1)'
           npm run check
           npm test
-      - name: Pack npm tarball
+      - name: Pack only the tested source
         run: |
-          archive=$(npm pack --ignore-scripts --loglevel=error --pack-destination "$RUNNER_TEMP")
-          tar -tzf "$RUNNER_TEMP/$archive"
-          mv -- "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/package.tgz"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -tzf "$RUNNER_TEMP/dsh-approval-consult-1.4.1.tgz"
+          sha512sum "$RUNNER_TEMP/dsh-approval-consult-1.4.1.tgz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-package
-          path: ${{ runner.temp }}/package.tgz
+          path: ${{ runner.temp }}/dsh-approval-consult-1.4.1.tgz
           if-no-files-found: error
           retention-days: 7
-          overwrite: true
+
+  github_release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/release
+      - name: Publish the tested package to GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            - 桌面端和 Web：在「审批有疑问？」旁首次显示如何调整位置。显示过后即使未点「知道了」，后续审批也不再显示。
+            - 窗口放不下时不计为已显示；从旧版升级保留已保存的位置。
+            - 已验证 DSH Desktop 和 Web 0.2.2-rc.5；未复测 Android 真机。
+        run: |
+          set -euo pipefail
+          if existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.4.1" --jq '.object.sha' 2>&1); then
+            test "$existing" = "$RELEASE_COMMIT"
+          elif grep -q 'HTTP 404' <<< "$existing"; then
+            actual=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v1.4.1 -f sha="$RELEASE_COMMIT" --jq '.object.sha')
+            test "$actual" = "$RELEASE_COMMIT"
+          else
+            printf '%s\n' "$existing" >&2
+            exit 1
+          fi
+          gh release create v1.4.1 --verify-tag "$RUNNER_TEMP/release/dsh-approval-consult-1.4.1.tgz" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --title 'v1.4.1：位置教学只显示一次' --notes "$RELEASE_NOTES" --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.4.1" --jq '.object.sha')" = "$RELEASE_COMMIT"
 
   publish:
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != '')
-    needs: verify
+    needs: github_release
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -95,11 +87,11 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-package
-          path: ${{ runner.temp }}/npm-publish
+          path: ${{ runner.temp }}/release
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Publish to npm with OIDC
-        run: npm publish "$RUNNER_TEMP/npm-publish/package.tgz" --access public --ignore-scripts
+      - name: Publish the same package to npm with OIDC
+        run: npm publish "$RUNNER_TEMP/release/dsh-approval-consult-1.4.1.tgz" --access public --ignore-scripts
