@@ -31,7 +31,8 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 ## Features
 
-- Floating pill during approval (desktop drawer / mobile bottom sheet), keyboard accessible,
+- During approval, click **Questions?** above the conversation composer to open the consultation. To move the button, right-click it, press and hold on a touchscreen, or focus it and press the Menu key or Shift+F10. Choose **Move**, drag the handle anywhere in the window or use the arrow keys, then select **Done**. The client remembers the position across reloads and zoom changes. **Reset position** in move mode returns it to the composer.
+- Desktop drawer and mobile bottom sheet, keyboard accessible,
   light/dark/custom-wallpaper theme safe.
 - Streaming Markdown answers, token/cache usage, stop & retry, follow-up questions, relay reviewer
   answers to the executor (pending approvals only).

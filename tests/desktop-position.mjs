@@ -1,0 +1,256 @@
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+
+// Use alpha.3's published approval/request listener, composer takeover, card and
+// PendingApproval. Only the surrounding session/slot services and tool call are fixtures.
+function desktopHost() {
+  const titlebar = new EventTarget()
+  titlebar.getTitlebarAreaRect = () => new DOMRect(0, 0, innerWidth - 138, 42)
+  Object.defineProperty(navigator, 'windowControlsOverlay', { value: titlebar })
+  const entries = new Map(), dictionaries = new Map(), listeners = new Set()
+  const pending = new Map(), binding = { props: { sessionId: 'A' } }
+  const t = ns => key => dictionaries.get(ns)?.[key] ?? key
+  let onRequest, composer
+  window.decisions = []
+  window.startApproval = () => {
+    onRequest({ callId: 'call-1', toolName: 'shell', reason: '确认执行命令' }, () => {}).then(result => window.decisions.push(result))
+  }
+  function renderComposer() {
+    composer ??= ReactDOM.createRoot(document.querySelector('[data-composer-seat]'))
+    const entry = entries.get('conversation.composer')
+    const matched = entry.options.select({ pendingInteraction: pending.get('A') })
+    const renderFactorySlot = (slot, props) => React.createElement(entries.get(slot).render, {
+      ...props, t: t('approval'), useDocumentPortal: () => React.Fragment, renderSlot: () => null,
+    })
+    composer.render(matched ? React.createElement(entry.render, { matched, t: t('approval'), renderFactorySlot })
+      : React.createElement('textarea', { 'data-composer-input': '' }))
+    for (const notify of listeners) notify()
+  }
+  window.__ModuleLoader__ = { load(def) {
+    const primitives = { Button: 'button', StateDot: 'span' }
+    const plugin = def.factory(id => id === '@deepseek-ai/dsh-client-ui-primitives/client' ? primitives : window.require(id))
+    for (const sheet of Object.values(def.meta?.().stylesheets ?? {})) {
+      const style = document.createElement('style')
+      style.textContent = sheet.text({})
+      document.head.appendChild(style)
+    }
+    function register(options, render) {
+      entries.set(options.name, { options, render })
+      if (options.name === 'shell.overlay') ReactDOM.createRoot(document.querySelector('#overlay')).render(render({}))
+      return () => entries.delete(options.name)
+    }
+    plugin.apply({
+      effect: fn => fn(), inject() {},
+      locale: { register(ns, lang, dict) { if (lang === 'zh' || lang.zh) dictionaries.set(ns, dict ?? lang.zh); return () => {} }, bind: t, resolveText: text => text },
+      slots: { inject: (_, fn) => fn(), register, registerFactory: register },
+      sessions: { scopeOf: () => 'A' }, remote: { $on(_, fn) { onRequest = fn } },
+      uiSession: {
+        adapter: { current: { getSnapshot: () => binding, subscribe: () => () => {} } },
+        pendingInteractions: { getSnapshot: () => pending, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) } },
+        registerPendingInteraction: () => card => {
+          pending.set('A', card); renderComposer()
+          return () => { pending.delete('A'); renderComposer() }
+        },
+      },
+    })
+  } }
+}
+
+export async function testDesktopPosition(browser, base, require, output) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on('pageerror', e => { errors.push(String(e)); console.error(e) })
+  page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()) })
+  await page.addInitScript(desktopHost)
+  await page.route('**/official-approval.js', route => route.fulfill({
+    path: require.resolve('@deepseek-ai/dsh-client-ui-approval/client'), contentType: 'text/javascript',
+  }))
+  await page.route('**/desktop', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+    <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+      body{margin:0;font:16px system-ui;--dsh-composer-side-clearance:0px;--dsh-chat-content-width:750px}
+      header{position:fixed;inset:0 0 auto;height:40px;-webkit-app-region:drag}
+      [data-conversation-session]{position:fixed;left:23%;right:4%;bottom:20px}
+      #overlay{position:fixed;inset:0;pointer-events:none}
+      #overlay .ac-root{pointer-events:auto}
+    </style>
+    <header></header><main data-conversation-session="A"><div data-composer-dock hidden></div><div data-composer-seat></div></main><div id="overlay"></div>
+    <script src="/react.js"></script><script src="/official-approval.js"></script><script src="/client.js"></script>` }))
+  const wrap = page.locator('[data-approval-consult-pill]')
+  const handle = page.locator('.ac-pill')
+  const button = name => page.getByRole('button', { name, exact: true })
+  const menu = page.getByRole('menu', { name: '咨询入口选项' })
+  const moveItem = menu.getByRole('menuitem', { name: '调整位置' })
+  const focused = loc => loc.evaluate(el => el === document.activeElement)
+  async function edit() {
+    await handle.click({ button: 'right' })
+    await moveItem.click()
+    assert.ok(await focused(handle))
+  }
+  async function idle() {
+    assert.equal(await wrap.locator('button').count(), 1)
+    assert.equal(await wrap.locator('.ac-pill-text').innerText(), '审批有疑问？')
+    assert.equal(await wrap.getByText('调整位置').count(), 0)
+    assert.equal(await menu.count(), 0)
+    assert.equal(await page.locator('.ac-root').count(), 0)
+  }
+  const box = async locator => { const b = await locator.boundingBox(); assert.ok(b); return b }
+  const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const checkDefault = async () => {
+    const a = await box(page.locator('[data-approval-key]')), p = await box(wrap)
+    assert.ok(Math.abs(a.y - p.y - p.height - 6) < 2, 'default is just above the active composer')
+    assert.ok(Math.abs(a.x + a.width / 2 - p.x - p.width / 2) < 2, 'centered on the conversation column')
+  }
+  async function dragTo(x, y) {
+    const b = await box(handle)
+    await page.mouse.move(b.x + 15, b.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(x + 15, y + 12, { steps: 8 })
+    await page.mouse.up()
+  }
+  try {
+    await page.goto(base + '/desktop')
+    assert.equal(await wrap.count(), 0)
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    await settle()
+    await checkDefault()
+    await idle()
+    assert.equal(await page.locator('[data-composer-dock]').isVisible(), false)
+    await page.screenshot({ path: resolve(output, 'desktop-default.png') })
+    await handle.click()
+    await page.locator('.ac-input:enabled').waitFor()
+    assert.deepEqual(await page.evaluate(() => window.decisions), [])
+    await button('关闭').click()
+
+    await handle.click({ button: 'right' })
+    assert.ok(await focused(moveItem))
+    await page.screenshot({ path: resolve(output, 'desktop-position-menu.png') })
+    await page.keyboard.press('ArrowDown')
+    assert.ok(await focused(menu.getByRole('menuitem', { name: '本次审批不再提示' })))
+    await page.keyboard.press('Escape')
+    await idle()
+    assert.ok(await focused(handle))
+    await handle.press('ContextMenu')
+    assert.ok(await focused(moveItem))
+    const decision = await box(page.locator('[data-approval-key] button').last())
+    await page.mouse.click(decision.x + decision.width / 2, decision.y + decision.height / 2)
+    await idle()
+    assert.ok(await focused(handle))
+    assert.deepEqual(await page.evaluate(() => window.decisions), [], 'clicking outside only closes the menu')
+    await handle.press('Shift+F10')
+    assert.ok(await focused(moveItem))
+    await page.keyboard.press('Enter')
+    assert.ok(await focused(handle))
+    await button('恢复默认').focus()
+    await page.keyboard.press('Escape')
+    await idle()
+    assert.ok(await focused(handle))
+    await handle.press('Shift+F10')
+    await page.keyboard.press('Tab')
+    await idle()
+
+    await edit()
+    await dragTo(137, 271)
+    let pos = await box(wrap)
+    assert.ok(Math.abs(pos.x - 137) < 5 && Math.abs(pos.y - 271) < 5, 'free placement in sidebar')
+    await handle.press('ArrowRight')
+    assert.equal((await box(wrap)).x, pos.x + 8)
+    await button('完成').click()
+    await idle()
+    assert.ok(await focused(handle))
+    pos = await box(wrap)
+    assert.equal(await page.locator('.ac-root').count(), 0)
+    assert.deepEqual(await page.evaluate(() => window.decisions), [])
+
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    assert.deepEqual(await box(wrap), pos, 'survives a page reload and fresh approval')
+    await edit()
+    await dragTo(525, -80)
+    await button('完成').click()
+    assert.ok((await box(wrap)).y < 10)
+    const titlebarHit = await handle.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return { region: getComputedStyle(el.parentElement).webkitAppRegion, drag: getComputedStyle(document.querySelector('header')).webkitAppRegion,
+        target: el.contains(document.elementFromPoint(r.x + 8, r.y + 8)) }
+    })
+    assert.deepEqual(titlebarHit, { region: 'no-drag', drag: 'drag', target: true })
+    await handle.click()
+    await page.locator('.ac-input:enabled').waitFor()
+    assert.deepEqual(await page.evaluate(() => window.decisions), [], 'opening consultation leaves approval pending')
+    await button('关闭').click()
+    await handle.waitFor()
+    await edit()
+    await dragTo(5000, -80)
+    const atCaption = await box(wrap)
+    assert.ok(atCaption.x + atCaption.width <= 1440 - 138 || atCaption.y >= 42, 'OS window controls remain usable')
+    await dragTo(5000, 5000)
+    await button('完成').click()
+    const widePosition = await box(wrap)
+    const stored = () => page.evaluate(() => localStorage.getItem('dsh-approval-consult.pill-position.v1'))
+    const preference = await stored()
+    await page.setViewportSize({ width: 610, height: 390 })
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.5 })
+    await settle()
+    const v = await page.evaluate(() => ({ x: visualViewport.offsetLeft, y: visualViewport.offsetTop, w: visualViewport.width, h: visualViewport.height }))
+    assert.ok(v.w < 610, 'visual viewport actually zoomed')
+    const p = await box(wrap)
+    assert.ok(p.x >= v.x && p.y >= v.y && p.x + p.width <= v.x + v.w + 1 && p.y + p.height <= v.y + v.h + 1)
+    assert.equal(await stored(), preference)
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 })
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await settle()
+    assert.deepEqual(await box(wrap), widePosition, 'enlarging restores the saved spot even after a reload while small')
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    assert.deepEqual(await box(wrap), widePosition)
+    await edit()
+    const allow = page.locator('[data-approval-key] button').last()
+    const a = await box(allow)
+    await dragTo(a.x, a.y)
+    const drop = await box(wrap)
+    assert.ok(drop.x + drop.width <= a.x || drop.x >= a.x + a.width || drop.y + drop.height <= a.y || drop.y >= a.y + a.height)
+    assert.deepEqual(await page.evaluate(() => window.decisions), [])
+    await button('恢复默认').click()
+    assert.ok(await focused(handle))
+    await checkDefault()
+    assert.equal(await stored(), null)
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    await checkDefault()
+    // Real Chromium touch input: holding summons options; release must not activate the launcher.
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+    const h = await box(handle)
+    const touchPoints = [{ x: h.x + h.width / 2, y: h.y + h.height / 2 }]
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+    await moveItem.waitFor()
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    assert.ok(await moveItem.isVisible())
+    assert.equal(await page.locator('.ac-root').count(), 0)
+    await page.keyboard.press('Escape')
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.locator('.ac-input:enabled').waitFor()
+    assert.deepEqual(await page.evaluate(() => window.decisions), [])
+    await button('关闭').click()
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await handle.click({ button: 'right' })
+    await menu.getByRole('menuitem', { name: '本次审批不再提示' }).click()
+    await wrap.waitFor({ state: 'detached' })
+    assert.deepEqual(await page.evaluate(() => window.decisions), [])
+    await allow.click()
+    await wrap.waitFor({ state: 'detached' })
+    assert.deepEqual(await page.evaluate(() => window.decisions), ['allowed-once'])
+    assert.deepEqual(errors, [])
+    console.log('desktop browser: alpha.3 approval, context menu, keyboard, touch, free placement, reload, zoom, reset and decision isolation passed')
+  } finally { await page.close() }
+}
