@@ -12,8 +12,8 @@ function desktopHost() {
   const t = ns => key => dictionaries.get(ns)?.[key] ?? key
   let onRequest, composer
   window.decisions = []
-  window.startApproval = () => {
-    onRequest({ callId: 'call-1', toolName: 'shell', reason: '确认执行命令' }, () => {}).then(result => window.decisions.push(result))
+  window.startApproval = (callId = 'call-1') => {
+    onRequest({ callId, toolName: 'shell', reason: '确认执行命令' }, () => {}).then(result => window.decisions.push(result))
   }
   function renderComposer() {
     composer ??= ReactDOM.createRoot(document.querySelector('[data-composer-seat]'))
@@ -57,16 +57,17 @@ function desktopHost() {
 }
 
 export async function testDesktopPosition(browser, base, require, output) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', e => { errors.push(String(e)); console.error(e) })
   page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()) })
-  await page.addInitScript(desktopHost)
-  await page.route('**/official-approval.js', route => route.fulfill({
+  await page.context().addInitScript(desktopHost)
+  await page.context().route('**/official-approval.js', route => route.fulfill({
     path: require.resolve('@deepseek-ai/dsh-client-ui-approval/client'), contentType: 'text/javascript',
   }))
-  await page.route('**/desktop', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+  await page.context().route('**/desktop', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
     <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
     <style>
       body{margin:0;font:16px system-ui;--dsh-composer-side-clearance:0px;--dsh-chat-content-width:750px}
@@ -82,6 +83,8 @@ export async function testDesktopPosition(browser, base, require, output) {
   const button = name => page.getByRole('button', { name, exact: true })
   const menu = page.getByRole('menu', { name: '咨询入口选项' })
   const moveItem = menu.getByRole('menuitem', { name: '调整位置' })
+  const gotIt = button('知道了')
+  const learned = () => page.evaluate(() => localStorage.getItem('dsh-approval-consult.position-tip.v1'))
   const focused = loc => loc.evaluate(el => el === document.activeElement)
   async function edit() {
     await handle.click({ button: 'right' })
@@ -112,17 +115,55 @@ export async function testDesktopPosition(browser, base, require, output) {
   try {
     await page.goto(base + '/desktop')
     assert.equal(await wrap.count(), 0)
+    assert.equal(await gotIt.count(), 0)
+    // Constrain available space before the first approval is rendered.
+    const obstruction = await page.addStyleTag({ content: '[data-approval-key]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;box-sizing:border-box}' })
     await page.evaluate(() => window.startApproval())
     await handle.waitFor()
     await settle()
+    assert.equal(await gotIt.isVisible(), false)
+    assert.equal(await learned(), null, 'no impression while the tip cannot fit')
+    await obstruction.evaluate(el => el.remove())
+    await gotIt.waitFor()
     await checkDefault()
-    await idle()
+    assert.equal(await learned(), '1', 'visible impression is stored before any click')
+    assert.ok(!(await focused(handle)) && !(await focused(gotIt)), 'teaching does not take focus')
+    const tip = await box(page.locator('.ac-position-tip')), card = await box(page.locator('[data-approval-key]'))
+    assert.ok(tip.y + tip.height <= card.y || tip.x + tip.width <= card.x || tip.x >= card.x + card.width || tip.y >= card.y + card.height)
     assert.equal(await page.locator('[data-composer-dock]').isVisible(), false)
     await page.screenshot({ path: resolve(output, 'desktop-default.png') })
+    await page.locator('[data-approval-key] button').last().click()
+    await wrap.waitFor({ state: 'detached' })
+    await page.evaluate(() => window.startApproval('next'))
+    await handle.waitFor()
+    await idle()
+    assert.equal(await learned(), '1')
+    assert.deepEqual(await page.evaluate(() => window.decisions), ['allowed-once'])
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await handle.waitFor()
+    await idle()
+
     await handle.click()
     await page.locator('.ac-input:enabled').waitFor()
-    assert.deepEqual(await page.evaluate(() => window.decisions), [])
     await button('关闭').click()
+    await idle()
+
+    // Recreate the stored preference of a v1.4.0 client upgrading in place.
+    const legacy = '{"x":0.27,"y":0.42}'
+    await page.evaluate(value => {
+      localStorage.removeItem('dsh-approval-consult.position-tip.v1')
+      localStorage.setItem('dsh-approval-consult.pill-position.v1', value)
+    }, legacy)
+    await page.reload()
+    await page.evaluate(() => window.startApproval())
+    await gotIt.waitFor()
+    const oldPosition = await box(wrap)
+    assert.ok(Math.abs(oldPosition.x - (6 + 0.27 * (1440 - 12 - oldPosition.width))) < 1)
+    assert.ok(Math.abs(oldPosition.y - (6 + 0.42 * (900 - 12 - oldPosition.height))) < 1)
+    await gotIt.press('Enter')
+    assert.ok(await focused(handle))
+    assert.equal(await learned(), '1')
 
     await handle.click({ button: 'right' })
     assert.ok(await focused(moveItem))
@@ -143,6 +184,8 @@ export async function testDesktopPosition(browser, base, require, output) {
     assert.ok(await focused(moveItem))
     await page.keyboard.press('Enter')
     assert.ok(await focused(handle))
+    assert.equal(await learned(), '1')
+    assert.equal(await page.evaluate(() => localStorage.getItem('dsh-approval-consult.pill-position.v1')), legacy)
     await button('恢复默认').focus()
     await page.keyboard.press('Escape')
     await idle()
@@ -251,6 +294,27 @@ export async function testDesktopPosition(browser, base, require, output) {
     await wrap.waitFor({ state: 'detached' })
     assert.deepEqual(await page.evaluate(() => window.decisions), ['allowed-once'])
     assert.deepEqual(errors, [])
+    // Two windows, one profile. Queue both first impressions behind the same Web Lock.
+    const other = await page.context().newPage()
+    try {
+      await page.evaluate(() => localStorage.removeItem('dsh-approval-consult.position-tip.v1'))
+      await Promise.all([page.reload(), other.goto(base + '/desktop')])
+      await page.evaluate(() => new Promise(acquired => {
+        navigator.locks.request('dsh-approval-consult.position-tip.v1', () => new Promise(release => {
+          window.releaseTipLock = release
+          acquired()
+        }))
+      }))
+      await Promise.all([page, other].map(async tab => {
+        await tab.evaluate(() => window.startApproval())
+        await tab.locator('.ac-pill').waitFor()
+      }))
+      assert.equal(await learned(), null)
+      await page.evaluate(() => window.releaseTipLock())
+      await page.waitForFunction(() => localStorage.getItem('dsh-approval-consult.position-tip.v1') === '1')
+      const visible = await Promise.all([page, other].map(tab => tab.getByRole('button', { name: '知道了' }).isVisible()))
+      assert.equal(visible.filter(Boolean).length, 1, 'exactly one window shows the teaching')
+    } finally { await other.close() }
     console.log('desktop browser: alpha.3 approval, context menu, keyboard, touch, free placement, reload, zoom, reset and decision isolation passed')
-  } finally { await page.close() }
+  } finally { await context.close() }
 }
