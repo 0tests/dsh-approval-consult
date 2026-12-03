@@ -1,4 +1,5 @@
 name: Publish to npm
+run-name: Publish ${{ inputs.release_tag || github.ref_name }} to npm
 
 on:
   release:
@@ -6,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Published stable release tag to publish to npm (blank = verify only)'
-        required: false
+        description: 'Required stable release tag (for example v1.4.0)'
+        required: true
         type: string
 
 permissions: {}
@@ -16,21 +17,27 @@ jobs:
   verify:
     if: >-
       github.repository == '0tests/dsh-approval-consult' &&
-      (github.event_name != 'release' || !github.event.release.prerelease) &&
-      (github.event_name != 'workflow_dispatch' || inputs.release_tag == '' || github.ref == 'refs/heads/main')
+      (github.event_name != 'release' || !github.event.release.prerelease)
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Validate manually selected release
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run this workflow from main."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Enter a stable release tag such as v1.4.0."
+            exit 1
+          fi
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq \
             '.draft == false and .prerelease == false and .published_at != null' | grep -Fx true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
