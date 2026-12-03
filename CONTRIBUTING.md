@@ -17,7 +17,7 @@
 1. 把仓库 link 进你的 DSH profile（`<profile>/package.json` 依赖里写 `"dsh-approval-consult": "link:<repo>"`，
    并在 bundle 里启用），或直接把仓库放进 `<profile>/plugins/`。
 2. 重启 `dsh web`。
-3. 打开面板：审批等待时点击右上角胶囊「审批有疑问？」。
+3. 桌面端等待审批时，点击对话输入区上方的「审批有疑问？」打开面板。若已调整位置，可右键点击入口，选「调整位置」，再点「恢复默认」。
 4. 没有真实审批时，用**演示模式**迭代 UI：
 
    ```text

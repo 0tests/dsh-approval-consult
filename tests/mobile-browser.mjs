@@ -1,18 +1,20 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.2.0 react-dom@19.2.0 playwright@1.56.1
+// npm install --prefix ../mobile-browser react@19.2.0 react-dom@19.2.0 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.2.3-alpha.3
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve, dirname } from 'node:path'
 import { createServer } from 'node:http'
+import { testDesktopPosition } from './desktop-position.mjs'
 const dependencies = resolve(process.argv[2] ?? '../mobile-browser')
 const go = resolve(process.argv[3] ?? '../dsh-go')
 const output = resolve(process.argv[4] ?? '../browser-results')
 const require = createRequire(resolve(dependencies, 'package.json'))
 const { chromium } = require('playwright')
 const modules = { react: ['react', 'react.production.js'], 'react-dom': ['react-dom', 'react-dom.production.js'],
-  'react-dom/client': ['react-dom', 'react-dom-client.production.js'], scheduler: ['scheduler', 'scheduler.production.js'] }
+  'react-dom/client': ['react-dom', 'react-dom-client.production.js'], scheduler: ['scheduler', 'scheduler.production.js'],
+  'react/jsx-runtime': ['react', 'react-jsx-runtime.production.js'] }
 const react = `var process={env:{NODE_ENV:'production'}}; var modules={${Object.entries(modules).map(([id, [pkg, file]]) =>
   `${JSON.stringify(id)}:function(module,exports,require){${readFileSync(resolve(dirname(require.resolve(`${pkg}/package.json`)), 'cjs', file), 'utf8')}\n}`).join(',')}}; var cache={}; function require(id){if(!cache[id]){var module=cache[id]={exports:{}};modules[id](module,module.exports,require)}return cache[id].exports}window.React=require('react');window.ReactDOM=require('react-dom/client');`
 let asks = 0, polls = 0, disconnected = false, answer = '', status = 'streaming', hasJob = false
@@ -56,12 +58,14 @@ const browser = await chromium.launch({ headless: true, ...(process.env.DSH_BROW
 mkdirSync(output, { recursive: true })
 const errors = []
 try {
+  await testDesktopPosition(browser, `http://127.0.0.1:${server.address().port}`, require, output)
   const context = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   const page = await context.newPage()
   page.setDefaultTimeout(10000)
   page.on('pageerror', (error) => { errors.push(String(error)); console.error(error) })
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()) })
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  assert.equal(await page.locator('.ac-position-btn').count(), 0, 'Go keeps its existing entry')
   await page.locator('[data-approval-consult-pill]').click()
   await page.locator('.ac-input:not([disabled])').waitFor()
   const setKeyboard = async (height) => {

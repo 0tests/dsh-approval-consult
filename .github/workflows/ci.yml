@@ -91,10 +91,10 @@ jobs:
           sparse-checkout: app/assets/web
           persist-credentials: false
       - name: Install isolated browser test dependencies
-        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.2.0 react-dom@19.2.0 playwright@1.56.1
+        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.2.0 react-dom@19.2.0 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.2.3-alpha.3
       - name: Install test Chromium
         run: node .test-browser/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Exercise mobile layout and reconnect
+      - name: Exercise desktop launcher, mobile layout and reconnect
         run: npm run test:browser -- .test-browser .upstream-go .browser-results
       - uses: actions/upload-artifact@v4
         if: always()

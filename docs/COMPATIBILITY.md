@@ -39,6 +39,7 @@
 ## 1.3 DSH 0.2.3-alpha.3 / Go v1.5.0
 
 - Web 从 `uiSession.pendingInteractions` 读取当前待审批对象，不再依赖新版单独注入的 `uiSession.sessionStatus` 服务；旧宿主仍保留会话状态回退。插件使用宿主 React，不另装一份 React。
+- 桌面咨询入口继续注册在 `shell.overlay`。`0.2.3-alpha.3` 的 `conversation.composer` 在审批期间显示官方卡片；插件读取当前会话的输入区和卡片边界来摆放入口，缺少定位标记时回退到窗口下部。浏览器回归加载该版本发布的审批客户端，覆盖打开、拖动、缩放、重载和恢复默认位置。
 - Node 20 是插件自身的下限；DSH 0.2.3-alpha.3 宿主另要求 `^24.22.3 || >=26.13.1`。
 - 新增 alpha.3 审查请求契约及 Go v1.5.0 原生桥接检查；这不等于已在新版 Desktop 或 Android 真机跑过完整审批。Go 的 App 与其 DSH 引擎版本要分开确认。
 
