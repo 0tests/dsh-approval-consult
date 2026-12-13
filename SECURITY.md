@@ -28,7 +28,7 @@
 
 - `devTools: false`：`/dsh-approval-consult/debug/*` 排障路由默认不注册；
 - `devWatch: false`：不做开发热重载，避免文件监听带来的意外执行；
-- 所有 HTTP 路由同源，并走宿主 `connection.requestRejection` 鉴权（未认证请求被拒绝）；
+- 所有 HTTP 路由要求宿主认证。新版校验 owner 身份和连接状态，拒绝共享查看者。旧宿主沿用 `connection.requestRejection`，缺少鉴权能力时拒绝访问。
 - 用户数据写在 `dataDir`（默认 `~/.dsh-approval-consult`，`--profile` 时落在该 profile 数据目录），
   **不写进 npm 包目录**，npm 升级不会覆盖用户配置；
 - 面板线程保存在宿主内存中，审批结束后可只读回看，到期、禁用插件或重启进程时清除；落盘的只有用户自己编辑的

@@ -1,5 +1,5 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.2.0 react-dom@19.2.0 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.2.3-alpha.3
+// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.1 @deepseek-ai/dsh-app-boot@0.3.0-rc.1
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
@@ -11,6 +11,17 @@ const dependencies = resolve(process.argv[2] ?? '../mobile-browser')
 const go = resolve(process.argv[3] ?? '../dsh-go')
 const output = resolve(process.argv[4] ?? '../browser-results')
 const require = createRequire(resolve(dependencies, 'package.json'))
+const { evaluatePluginCompatibility, getDshRuntimeVersion } = require('@deepseek-ai/dsh-app-boot')
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const version = getDshRuntimeVersion()
+assert.equal(require('@deepseek-ai/dsh-client-ui-approval/package.json').version, version)
+assert.equal(pkg.dsh.compatibility.dsh, pkg.engines.dsh)
+assert.equal(pkg.dsh.compatibility.dshReleases[version], 'compatible')
+assert.equal(evaluatePluginCompatibility(pkg), undefined, 'DSH must accept the package without an exemption')
+for (const [release, status] of Object.entries(pkg.dsh.compatibility.dshReleases)) {
+  if (status === 'compatible') assert.equal(evaluatePluginCompatibility(pkg, {}, release), undefined, release)
+}
+console.log(`DSH ${version}: package accepted, testing the matching approval client`)
 const { chromium } = require('playwright')
 const modules = { react: ['react', 'react.production.js'], 'react-dom': ['react-dom', 'react-dom.production.js'],
   'react-dom/client': ['react-dom', 'react-dom-client.production.js'], scheduler: ['scheduler', 'scheduler.production.js'],

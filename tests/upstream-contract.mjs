@@ -10,6 +10,8 @@ import { host } from './helpers/host.mjs'
 
 const root = process.argv[2]
 if (!root) throw new Error('Usage: node tests/upstream-contract.mjs <dsh source checkout>')
+const { version } = JSON.parse(readFileSync(resolve(root, 'packages/experimental/auto-review/package.json'), 'utf8'))
+const legacy = version.startsWith('0.2.2-')
 const text = readFileSync(resolve(root, 'packages/experimental/auto-review/src/index.ts'), 'utf8')
 const start = text.indexOf('/** Return JSON text')
 const end = text.indexOf('/** Count members in the raw top-level JSON object.')
@@ -27,8 +29,10 @@ for (const mode of ['native', 'ptc-inner']) {
   const args = { command: 'echo test' }
   const schema = { name: 'shell', description: 'Test shell', parameters: { type: 'object' } }
   const rootName = mode === 'native' ? 'shell' : 'run_code'
+  const origin = !legacy && mode === 'ptc-inner' ? 'side' : 'subagent'
   const events = [
     { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Test request' }] } },
+    { type: 'user/message', data: { source: { kind: 'agent-message', senderSessionId: 'parent' }, content: [{ type: 'text', text: 'Parent message' }] } },
     { type: 'turn/start', data: { turn: 1 } },
     { type: 'step/start', data: { turn: 1, step: 1 } },
     { type: 'assistant/message', data: { turn: 1, step: 1, message: { content: [{ type: 'tool-call', id: 'root', name: rootName, arguments: JSON.stringify(args) }] } } },
@@ -47,26 +51,31 @@ for (const mode of ['native', 'ptc-inner']) {
   )
   events.forEach((event, seq) => { event.seq = seq })
   const agent = { session: {
-    header: { cwd: '/project' }, surface: { nodes: events.filter(e => ['assistant/message', 'user/message'].includes(e.type)).map(e => e.seq) }, snapshotEvents: () => events, isOwnSeq: () => true,
+    header: { cwd: '/project', origin, parentSession: 'parent' }, surface: { nodes: events.filter(e => ['assistant/message', 'user/message'].includes(e.type)).map(e => e.seq) }, snapshotEvents: () => events, isOwnSeq: () => true,
     requestHeader: () => ({ config: { provider: 'mock', model: 'mock' }, tools: [schema] }),
   } }
   const exec = { name: 'shell', arguments: args, rootCallId: 'root', callId: mode === 'native' ? 'root' : 'inner',
-    ...(mode === 'ptc-inner' ? { parent: { callId: 'root' }, schema } : {}) }
-  const snapshot = upstream.snapshotAutoReview(agent, exec, '/project', new Map())
+    ...(mode === 'ptc-inner' ? { parent: legacy ? Symbol('root') : { token: Symbol('root'), host: undefined }, schema } : {}) }
+  const cwd = '/current-workspace'
+  const snapshot = upstream.snapshotAutoReview(agent, exec, cwd, new Map())
   const options = { system: policy, messages: upstream.reviewMessages(snapshot) }
   const parsed = __test.parseReviewRequest(options)
   assert.equal(parsed.action.mode, mode)
   assert.equal(parsed.action.name, 'shell')
   assert.deepEqual(__test.normalizeArguments(parsed.action.arguments), args)
   assert.equal(parsed.action.description, schema.description)
-  assert.equal(parsed.historyCount, mode === 'native' ? 3 : 4)
+  assert.equal(parsed.historyCount, mode === 'native' ? 4 : 5)
   const cleanups = []
-  const h = host({ after: fn => cleanups.unshift(fn) })
+  const h = host({ after: fn => cleanups.unshift(fn) }, {}, {
+    services: { get: name => name === 'workingDirectory' ? { get: () => cwd } : undefined },
+  })
   try {
     Object.assign(h.session, agent.session)
     h.hooks.get('tools/pre-execute').fn({ ...exec, agent: h.agent }, () => null)
     await h.hooks.get('approval/request').fn({ agent: h.agent, callId: exec.callId, toolName: exec.name }, () => 'rejected')
     const rebuilt = [...h.state.pendings.values()].at(-1).advisorySnapshot
+    assert.ok(rebuilt, `DSH ${version} ${mode} must provide an advisory snapshot`)
+    assert.equal(rebuilt.messages[0].content[0].text, options.messages[0].content[0].text)
     const items = messages => Array.from(messages.slice(1), msg => {
       const item = JSON.parse(msg.content[0].text)
       if (item.kind === 'tool-call') item.arguments = JSON.parse(item.arguments)

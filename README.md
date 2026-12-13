@@ -10,7 +10,7 @@
 
 这是一个本地 DSH 插件（宿主 Cordis 插件 + Web 面板 + 可选 DSH Go 原生面板），无构建步骤、无第三方运行时依赖。
 
-已发布的 **v1.3.1** 适配 DSH 0.2.2-rc.2，可从 DSH Go 本机的会话入口打开咨询。本分支新增官方 App 聊天页 **「＋ → 审批咨询」**：在待审批卡旁打开面板，读完回答后收起面板，在原卡作决定。安装本分支的插件并按需重启引擎即可。[GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.3.1) · [DSH Go 安装与入口](docs/DSH-GO.md)
+**v1.5.0** 适配 [DeepSeek Harness 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)，保留 0.2.x 兼容路径。DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板，读完回答后收起面板，在原卡作决定。[DSH Go 安装与入口](docs/DSH-GO.md)
 
 ---
 
@@ -39,22 +39,23 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 
 ## 安装
 
-> 当前版本 **v1.3.1**，已发布到 npm（[`dsh-approval-consult`](https://www.npmjs.com/package/dsh-approval-consult)）和 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.3.1)。
-> `npm install dsh-approval-consult`，或让 Agent 用 `plugin_manager` 安装这个包名；下面也保留了 tarball / 本地目录两种方式。
+插件本身要求 Node.js ≥ 20。运行 DSH 0.3.0-rc.1 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
 
 ### 方式 A：npm
 
-1. `npm install dsh-approval-consult`（或让 Agent 用 `plugin_manager` 的 `install_bundle` 安装 npm 包名）；
-2. 在 DSH Web 的「插件」里启用；
-3. 重启一次 `dsh web` 更稳。
+将 [npm 包](https://www.npmjs.com/package/dsh-approval-consult) 安装到 Web 使用的 profile，随后重启 `dsh web`。
+
+```sh
+dsh plugin --profile web add dsh-approval-consult@1.5.0
+```
 
 ### 方式 B：从 Release 安装（tarball）
 
-1. 在 [Releases](https://github.com/0tests/dsh-approval-consult/releases/latest) 下载
-   `dsh-approval-consult-1.3.1.tgz`；
+1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.0) 下载
+   `dsh-approval-consult-1.5.0.tgz`；
 2. 打开 DSH Web → 左侧「插件」→「添加插件」→「安装第三方插件」，填这个 tarball 的绝对路径，
    或直接填下载链接
-   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.3.1/dsh-approval-consult-1.3.1.tgz`；
+   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.5.0/dsh-approval-consult-1.5.0.tgz`；
 3. 安装完成后点「立即启用」，重启一次 `dsh web` 更稳。
 
 ### 方式 C：本地目录（源码 / 开发）
@@ -63,7 +64,7 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 2. 打开 DSH Web →「插件」→「添加插件」→「安装第三方插件」，输入该目录的绝对路径；
 3. 安装完成后点「立即启用」。
 
-### 方式 D：CLI / 会话内
+### 方式 D：会话内
 
 让 Agent 用 `plugin_manager` 的 `install_bundle` 安装该 tarball / 目录 / npm 包（需要审批权限）。
 
@@ -209,7 +210,9 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 
 ---
 
-## 宿主 HTTP 契约（同源、`connection.requestRejection` 鉴权）
+## 宿主 HTTP 契约
+
+客户端只发同源请求。新版宿主通过 `auth: 'required'` 验证身份，插件只接受有效的 owner 连接。共享查看者无法读取审批材料或代为提问。旧宿主继续使用 `connection.requestRejection`。
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
@@ -234,7 +237,7 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
   `window.__ModuleLoader__` 客户端协议、同一批槽位），页面经 `dsh-app://app` 自定义协议反向代理到本地 host server。
   因此插件不需要改代码，**只需要装进桌面端使用的 `desktop` profile**（桌面端只启动该 profile）。
   安装方式与验证清单见 [`docs/DESKTOP.md`](docs/DESKTOP.md)。CLI / TUI 形态没有 UI，宿主插件本身无副作用。
-- **DSH 版本**：历史实机验证为 `0.2.1-rc.2` 与 `0.2.2-rc.1`（Web profile）；`0.2.2-rc.2` 已完成官方源码核对、审查请求离线重放和自动回归，尚未进行该版本的实机模型/UI 验收。0.2.2 宿主要求 Node >=24.9，原生工具需挂载 `@deepseek-ai/dsh-tool-executor-native`。rc.2 的审批事件、`agent.inject()` 和所用客户端槽位仍可用，自动审查材料格式需使用本次适配。
+- **DSH 版本兼容性**已在 `0.3.0-rc.1` 和 `0.2.2-rc.5` 的独立 Web profile 中验证。打包安装后，用本地模拟模型检查了双通道咨询、转达、拒绝和下一轮上下文。其他版本的验证范围见[兼容性说明](docs/COMPATIBILITY.md)。
 - **倒计时集成**：检测到插件时才读取倒计时状态。全局取消会影响所有待审批项，需要用户确认并收到成功回执。
 - **与官方 `@deepseek-ai/dsh-experimental-auto-review` 的可选依赖**：未安装时只保留执行 AI 通道（见上文）；已安装时两条通道都可用，且审查侧优先复用官方审查请求。
 - **常用问题持久化**：用户编辑后写入 `<dataDir>/presets.json`（默认 `~/.dsh-approval-consult`；UTF-8、原子写入），优先于 `config.presets`；删掉该文件或点「恢复默认」即回到配置/内置默认。npm 安装升级不会覆盖用户配置，不写 profile patch。

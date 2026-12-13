@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 
-// Use alpha.3's published approval/request listener, composer takeover, card and
+// Use the published DSH approval/request listener, composer takeover, card and
 // PendingApproval. Only the surrounding session/slot services and tool call are fixtures.
 function desktopHost() {
   const titlebar = new EventTarget()
@@ -293,6 +293,14 @@ export async function testDesktopPosition(browser, base, require, output) {
     await allow.click()
     await wrap.waitFor({ state: 'detached' })
     assert.deepEqual(await page.evaluate(() => window.decisions), ['allowed-once'])
+    // This time decide in the consultation. Only the matching official card should settle.
+    await page.evaluate(() => window.startApproval())
+    await handle.click()
+    await page.locator('.ac-input:enabled').waitFor()
+    assert.equal(await page.locator('[data-approval-key]').count(), 1)
+    await page.locator('.ac-decide-actions .ac-btn-danger').click()
+    await page.locator('[data-approval-key]').waitFor({ state: 'detached' })
+    assert.deepEqual(await page.evaluate(() => window.decisions), ['allowed-once', 'rejected'])
     assert.deepEqual(errors, [])
     // Two windows, one profile. Queue both first impressions behind the same Web Lock.
     const other = await page.context().newPage()
@@ -315,6 +323,6 @@ export async function testDesktopPosition(browser, base, require, output) {
       const visible = await Promise.all([page, other].map(tab => tab.getByRole('button', { name: '知道了' }).isVisible()))
       assert.equal(visible.filter(Boolean).length, 1, 'exactly one window shows the teaching')
     } finally { await other.close() }
-    console.log('desktop browser: alpha.3 approval, context menu, keyboard, touch, free placement, reload, zoom, reset and decision isolation passed')
+    console.log('desktop browser: official approval, context menu, keyboard, touch, free placement, reload, zoom, reset and decision isolation passed')
   } finally { await context.close() }
 }
