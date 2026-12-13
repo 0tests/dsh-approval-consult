@@ -1,6 +1,6 @@
 # DSH Go 适配
 
-官方 DSH Go 的本机引擎可以在聊天页打开原生咨询面板。已发布的插件 v1.3.1 支持右侧栏「信息 → 审批咨询」和「对话详情 → 插件」。本分支在聊天输入框的「＋」菜单增加了「审批咨询」，直接打开同一个底部面板。这个入口随插件安装生效，已通过官方 v1.0.15、v1.2.0、v1.5.0 的原生协议检查（v1.5.0 尚未做真机验收）。[v1.3.1 发布包](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.3.1) · [Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/slots.md#L103-L129)
+使用官方 DSH Go 本机引擎时，从聊天输入框「＋ → 审批咨询」、右侧栏「信息 → 审批咨询」或「对话详情 → 插件」进入同一个原生面板。已检查 Go v1.0.15、v1.2.0、v1.5.0 的原生协议。v1.5.0 尚未做真机验收。[Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/slots.md#L103-L129)
 
 ## 在审批卡旁咨询
 
@@ -13,17 +13,17 @@
 
 ## 安装到手机本机引擎
 
-新版推到 npm 后，在官方 App 的插件市场「全部」搜索 `dsh-approval-consult`，检查结果版本为 v1.4.0 或更新，再安装／更新。本机引擎需要时重启一次。索引刷新不是即时的；如果市场仍显示 v1.3.1，用下方方式测试新版，无须修改或重装 APK。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
+在官方 App 的插件市场「全部」搜索 `dsh-approval-consult`。引擎为 DSH 0.3.0-rc.1 时，请选择插件 v1.5.0 或更新版本。如果市场尚未更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.0) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
 
-测试本分支时，可下载 PR 分支的源码，或在检出目录运行 `npm pack` 并解压。把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境，再在 Go 的本机终端执行：
+手动安装时，解压 `.tgz`，把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境。在 Go 的本机终端运行以下命令，并将路径替换为实际目录。
 
 ```sh
 dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-approval-consult
 ```
 
-本地目录是链接安装，升级时更新同一目录。在当前回复或审批结束后，到「引擎」页重启一次，再进入聊天。插件代码和入口已经包含在上述目录里，无须重新下载或安装 App。当前 npm／GitHub Release 的 v1.3.1 使用会话入口；要测试加号请选择包含本次修改的源码。[上游安装指南](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L13-L33)
+本地目录是链接安装，升级时更新同一目录。在当前回复或审批结束后，到「引擎」页重启一次，再进入聊天。插件代码和入口已经包含在上述目录里，无须重新下载或安装 App。[上游安装指南](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L13-L33)
 
-官方 App 的批准／拒绝按钮由 Flutter 绘制。卡内加入第三个按钮需要宿主支持；本分支使用宿主已有的加号入口。手机本机运行时自带桥接。SSH／中转的原生能力取决于上游支持；能打开完整 DSH Web 的连接可使用 Web 咨询胶囊。[审批卡渲染](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/app/lib/ui/chat/widgets/approval_card.dart#L126-L179) · [主机支持表](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L3-L9)
+官方 App 的批准／拒绝按钮由 Flutter 绘制。卡内加入第三个按钮需要宿主支持；插件使用宿主已有的加号入口。手机本机运行时自带桥接。SSH／中转的原生能力取决于上游支持；能打开完整 DSH Web 的连接可使用 Web 咨询胶囊。[审批卡渲染](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/app/lib/ui/chat/widgets/approval_card.dart#L126-L179) · [主机支持表](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L3-L9)
 
 ## Web 手机端
 
@@ -43,11 +43,11 @@ npm run test:go -- /path/to/dsh-Go
 node /path/to/dsh-Go/sdk/plugin-kit/bin/check.mjs . --load
 
 # 可选：隔离安装浏览器测试依赖，不加入插件运行时依赖
-npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.2.0 react-dom@19.2.0 playwright@1.56.1
+npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.1 @deepseek-ai/dsh-app-boot@0.3.0-rc.1
 node .test-browser/node_modules/playwright/cli.js install chromium
 npm run test:browser -- .test-browser /path/to/dsh-Go .browser-results
 ```
 
 `test:go` 使用固定 Go 源码的 manifest、view、effect 验证器及真实返回脚本。`test:browser` 使用真实 React 与 Chromium、模拟的 DSH 服务，检查竖屏／横屏键盘区域、Enter、返回、断线恢复和草稿留存；可用 `DSH_BROWSER_EXECUTABLE` 指向本地 Edge/Chrome。
 
-本分支的回归使用官方 Go 协议、模拟宿主和 Chromium。手机验收时按顺序检查：在官方 App 安装插件、重启本机引擎、在新审批卡旁打开加号、中文输入与返回、多项审批与其他设备同时选择、断线后核对上次发送、结束后再发送，以及切换主机。历史 Flutter 组件测试记录见 [验收记录](VERIFICATION.md)。
+本轮回归使用官方 Go 协议、模拟宿主和 Chromium。手机验收时按顺序检查：在官方 App 安装插件、重启本机引擎、在新审批卡旁打开加号、中文输入与返回、多项审批与其他设备同时选择、断线后核对上次发送、结束后再发送，以及切换主机。历史 Flutter 组件测试记录见 [验收记录](VERIFICATION.md)。

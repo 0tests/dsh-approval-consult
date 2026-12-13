@@ -21,7 +21,7 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
   ```
 
 - 只用 `React.createElement`（可自写 `h`/`el` 小工具）。
-- 客户端只能通过 **同源 fetch** 访问宿主（`/dsh-approval-consult/*`），已由宿主做 connection 鉴权；
+- 客户端只能通过 **同源 fetch** 访问宿主（`/dsh-approval-consult/*`）。宿主路由要求认证并校验 owner，旧版回退到 `connection.requestRejection`。
   一律 `credentials: 'same-origin'`、`cache: 'no-store'`。
 - 样式：注入 `<style data-plugin="dsh-approval-consult">`（`ctx.effect` 清理），只用
   `--dsw-alias-*` / `--dsw-specific-*` / `--dsh-*` 主题 token；允许少量自绘颜色只用于风险徽标。
@@ -32,12 +32,14 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
 - 注册两个 slot：
   - `shell.overlay`（list 型）：`id: 'approval-consult-panel'`，全屏浮层里的抽屉/底部弹层。
   - `conversation.chat.turnTail`（list 型）：`id: 'approval-consult-history'`，只读历史入口。
-- 当前会话读取 `ctx.uiSession.adapter.current`，待审批读取 `ctx.uiSession.sessionStatus` 的 Map 快照，
+- 当前会话读取 `ctx.uiSession.adapter.current`，待审批优先读取 `ctx.uiSession.pendingInteractions`，旧版回退到 `ctx.uiSession.sessionStatus` 的 Map 快照，
   当 `pendingInteraction.kind === 'approval'` 时视为审批等待期。该对象即 `PendingApproval`：
   `{ sessionId, kind, key, toolName, callId?, reason?, displayReason?, result, answerable, answer(outcome), delegate() }`。
   `answer('allowed-once' | 'rejected')` 就是官方审批按钮的同一动作，可用于面板内的“允许一次/拒绝”。
 
-## 2. 宿主 HTTP 契约（全部返回 JSON，`ok:false` 时带 `code`/`error`）
+## 2. 宿主 HTTP 契约
+
+鉴权失败时响应可能是纯文本。业务接口失败时返回 JSON，`ok:false` 时带 `code`/`error`。
 
 前缀 `const API = '/dsh-approval-consult'`。
 

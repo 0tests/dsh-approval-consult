@@ -1,5 +1,12 @@
 # 验收记录（真实环境，持续更新）
 
+## 2026-12-13 · v1.5.0 与 DSH 0.3.0-rc.1
+
+- 在 Windows、Node.js 26.14.0 下运行 `npm run check`、`npm test`。用[兼容性矩阵](COMPATIBILITY.md)中的六个 DSH 标签运行 `npm run test:upstream`，逐项对照原生工具和 PTC 调用的审查材料。
+- 用 `npm pack --ignore-scripts` 打包，在两个新建的 `DSH_HOME` 中分别用官方 `@deepseek-ai/dsh@0.3.0-rc.1` 和 `@deepseek-ai/dsh@0.2.2-rc.5` 运行 `dsh plugin --profile web add <包路径>`，随后启动仅监听本机的 DSH Web。未登录访问返回 401，登录后可读取常用问题，排障接口默认关闭。
+- 在 Edge 中用本地模型适配器产生待审批的只读调用。分别向执行 AI 和审查 AI 提问，转达审查回答后原卡仍待审批。手动拒绝只产生一次拒绝事件，下一次模型请求包含执行侧问答和转达的审查回答。两版 Web 均通过。没有调用外部模型或评估答案质量。
+- Chromium 加载 DSH 0.3.0-rc.1 官方审批卡，核对桌面定位、面板决定、手机 Web 布局与断线恢复。Electron 和 Android 真机未在本轮复测。
+
 ## 2026-11-18 · 官方 Go 聊天加号与审批归属
 
 - Node 20 与 24 运行宿主、Web 与原生单元回归，覆盖审批切换、重建、取消、恢复与附件状态。DSH rc.2 源码契约包含普通及嵌套工具快照的逐项对照。

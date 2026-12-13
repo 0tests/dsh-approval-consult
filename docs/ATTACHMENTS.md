@@ -26,7 +26,7 @@
 ### 1.1 做
 
 - 面板输入区：附件按钮 + 粘贴 + 拖拽，缩略图 chip、删除、失败重试、张数/大小提示。
-- 宿主：同源上传路由（复用 `connection.requestRejection` 鉴权）→ `ctx.attachments.saveImage()` → 引用登记。
+- 宿主：同源上传路由（复用咨询接口的宿主鉴权）→ `ctx.attachments.saveImage()` → 引用登记。
 - 侧调用：带附件时把 `ImageBlock` 追加到最后一条 user 消息；提示词里加一段「用户附了 N 张图」的说明。
 - 线程回显：问题气泡下方显示只读缩略图（宿主 GET 路由读取）。
 - 能力/限额随 `/context` 下发；不支持时整块隐藏。
@@ -226,7 +226,7 @@
 **清理**：审批结束（`finalizePending`）→ 立即失效；`sweep()` 每 60s 清 TTL；插件 dispose 清空；
 面板关闭只清客户端 chips。**只丢引用，字节不删**（见 §1.3）。
 
-**安全**：上传路由走 `connection.requestRejection`（同源 + 已认证会话）；`name` 只作展示
+**安全**：上传路由只允许已认证的 owner，旧宿主沿用 `connection.requestRejection`。`name` 只作展示
 （`basename` 化、剥控制字符、截 120 字符，永不参与路径）；读取只认 registry 里的 `id`，
 不拼接任何文件系统路径；响应头 `nosniff` + `CSP: sandbox`。
 

@@ -20,8 +20,8 @@ export function host(t, config = {}, options = {}) {
   const agent = { session, status: 'running', ctx: { on: () => () => {} }, inject: (m) => injections.push(m) }
   const ctx = {
     registry: new Map(), agents: { list: () => [agent], get: (id) => id === session.id ? agent : undefined }, sessions: {},
-    webServer: { register: ({ path, handler }) => { routes.set(path, handler); return () => routes.delete(path) } },
-    connection: { requestRejection: () => undefined },
+    webServer: { register: route => { routes.set(route.path, route); return () => routes.delete(route.path) } },
+    connection: {},
     on: (name, fn, prepend) => { hooks.set(name, { fn, prepend }); return () => hooks.delete(name) },
     inject: (_services, fn) => { fn(ctx); return { dispose() {} } },
     llm: { stream: async function* () { yield { type: 'text-delta', text: 'test answer' } } },
@@ -44,15 +44,18 @@ export function host(t, config = {}, options = {}) {
     return event
   }
   append('user/message', { source: { kind: 'user' }, content: [{ type: 'text', text: 'test task' }] }, true)
-  const request = (path, body) => new Promise((resolve, reject) => {
+  const owner = { principal: { kind: 'owner' }, signal: new AbortController().signal }
+  const request = (path, body, peer = owner) => new Promise((resolve, reject) => {
     const req = Object.assign(new EventEmitter(), { url: `/dsh-approval-consult${path}`, method: body === undefined ? 'GET' : 'POST', headers: {}, destroy() {} })
     const timer = setTimeout(() => reject(new Error(`route timeout: ${path}`)), 1000)
-    let status
-    routes.get(req.url.split('?')[0])(req, {
-      writeHead(code) { status = code },
-      end(data) { clearTimeout(timer); resolve({ status, body: JSON.parse(data) }) },
+    let status, json
+    const route = routes.get(req.url.split('?')[0])
+    assert.equal(route.auth, 'required')
+    route.handler(req, {
+      writeHead(code, headers) { status = code; json = headers?.['content-type']?.startsWith('application/json') },
+      end(data) { clearTimeout(timer); resolve({ status, body: json ? JSON.parse(data) : data }) },
       destroy() { clearTimeout(timer); reject(new Error('response destroyed')) },
-    })
+    }, peer ?? undefined)
     if (body !== undefined) { req.emit('data', Buffer.from(JSON.stringify(body))); req.emit('end') }
   })
   return {
@@ -69,7 +72,7 @@ export function host(t, config = {}, options = {}) {
     },
     pending(id = 'call-1', args = { command: 'echo test' }, ptc = false, review) {
       const exec = { agent, name: schema.name, callId: id, rootCallId: ptc ? 'root' : id, arguments: args,
-        ...(ptc ? { parent: { callId: 'root' }, schema } : {}) }
+        ...(ptc ? { parent: Symbol('root'), schema } : {}) }
       const position = { turn: 1, step: events.length }
       append('step/start', position)
       const root = { id: exec.rootCallId, type: 'tool-call', name: ptc ? 'run_code' : schema.name, arguments: JSON.stringify(ptc ? { label: 'test' } : args) }

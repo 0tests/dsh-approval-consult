@@ -28,7 +28,7 @@ jobs:
           repository: deepseek-ai/deepseek-harness
           ref: ddac96760b6edf8fa0fe17cbdcf0b512f4c12b2c
           path: .upstream-dsh
-          sparse-checkout: packages/experimental/auto-review/src
+          sparse-checkout: packages/experimental/auto-review
           persist-credentials: false
       - name: Replay upstream review request construction
         if: matrix.node == '24'
@@ -41,11 +41,24 @@ jobs:
           repository: deepseek-ai/deepseek-harness
           ref: 841f76d3c51966375ebed9b25512ebce4ac02079
           path: .upstream-dsh-alpha
-          sparse-checkout: packages/experimental/auto-review/src
+          sparse-checkout: packages/experimental/auto-review
           persist-credentials: false
       - name: Replay DSH 0.2.3-alpha.3 review request construction
         if: matrix.node == '24'
         run: npm run test:upstream -- .upstream-dsh-alpha
+
+      - name: Read DSH 0.3.0-rc.1 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: bb6cdc38265d7e445b9ae6e18ff025cc918a9b87
+          path: .upstream-dsh-rc
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.3.0-rc.1 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-rc
 
   native-contract:
     strategy:
@@ -91,10 +104,10 @@ jobs:
           sparse-checkout: app/assets/web
           persist-credentials: false
       - name: Install isolated browser test dependencies
-        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.2.0 react-dom@19.2.0 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.2.3-alpha.3
+        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.1 @deepseek-ai/dsh-app-boot@0.3.0-rc.1
       - name: Install test Chromium
         run: node .test-browser/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Exercise desktop launcher, mobile layout and reconnect
+      - name: Check DSH installation, approval card, mobile layout and reconnect
         run: npm run test:browser -- .test-browser .upstream-go .browser-results
       - uses: actions/upload-artifact@v4
         if: always()

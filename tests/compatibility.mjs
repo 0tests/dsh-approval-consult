@@ -10,6 +10,26 @@ const schema = { name: 'shell', description: 'Run a command', parameters: { type
 const user = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
 const turn = () => new Promise((resolve) => setImmediate(resolve))
 
+test('WebServer admits only live owners to consultation reads and questions', async (t) => {
+  const h = host(t)
+  h.main()
+  const record = h.pending()
+  const path = '/context?sessionId=A&callId=call-1'
+  const ask = { sessionId: 'A', consultKey: record.key, question: 'why?' }
+  for (const [peer, expected] of [
+    [null, 503],
+    [{ principal: { kind: 'share-viewer' } }, 403],
+    [{ principal: { kind: 'owner' }, signal: AbortSignal.abort() }, 401],
+  ]) {
+    assert.equal((await h.request(path, undefined, peer)).status, expected)
+    assert.equal((await h.request('/ask', ask, peer)).status, expected)
+  }
+  const context = await h.request(path)
+  assert.equal(context.status, 200)
+  assert.equal(context.body.consultKey, record.key)
+  assert.deepEqual(context.body.threads.executor, [])
+})
+
 test('a repeated ask identifier returns the original task after a lost acknowledgement', async (t) => {
   const h = host(t); h.main(); const r = h.pending()
   const body = { sessionId: 'A', consultKey: r.key, target: 'executor', question: 'why?', requestId: 'browser:lost-ack' }
@@ -102,6 +122,24 @@ for (const ptc of [false, true]) {
     assert.equal(sent.purpose, 'approval-consult')
   })
 }
+
+test('an opaque PTC parent still requires an unambiguous matching dispatch', async (t) => {
+  const h = host(t)
+  for (const [id, mismatch] of [
+    ['wrong-root', { rootCallId: 'other' }],
+    ['wrong-parent', { parentCallId: 'other' }],
+    ['wrong-arguments', { arguments: { command: 'different' } }],
+    ['duplicate', null],
+  ]) {
+    const record = await h.pending(id, undefined, true, () => {
+      const dispatch = h.events.at(-1)
+      assert.equal(dispatch.type, 'tool/ptc-dispatch-start')
+      if (mismatch) Object.assign(dispatch.data, mismatch)
+      else h.append(dispatch.type, dispatch.data)
+    })
+    assert.equal(record.advisorySnapshot, null, id)
+  }
+})
 
 test('advisory declines missing schemas', (t) => {
   const h = host(t)

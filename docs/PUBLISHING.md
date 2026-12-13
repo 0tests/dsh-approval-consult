@@ -1,7 +1,7 @@
 # 发布前检查清单（PUBLISHING）
 
 > 目标：把 `dsh-approval-consult` 作为独立、通用、可维护的开源 DSH 插件发布（npm + GitHub）。
-> 当前状态：**v1.3.1 已发布 GitHub Release（tag `v1.3.1`）并发布到 npm**（`dsh-approval-consult@1.3.1`，2026-11-15；DSH Go 原生审批卡「咨询」入口、手机 Web 键盘/返回/断线恢复，插件回归 126 项）。
+> 当前版本见 [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases) 和 [npm](https://www.npmjs.com/package/dsh-approval-consult)。发布流程见文末。
 
 ## 已完成（2026-11-01）
 
@@ -48,7 +48,7 @@
       若不支持会退化为 fixed 层）、亮色主题、iPhone 真机键盘。
 - [x] **License 合规复查**：`lib/review-policy.txt` 的 MIT 归属已在 NOTICE 写明，发行包内附 LICENSE + NOTICE。
 - [x] **安全审查**：`data/`、日志、本机绝对路径已从公开文档清理（2026-11-01 全仓扫描无残留）；
-      `/debug/*` 默认关闭；HTTP 路由全部经 `connection.requestRejection` 鉴权。
+      `/debug/*` 默认关闭，HTTP 路由全部经宿主鉴权。
 - [x] **文档**：`VERIFICATION.md` / `DOGFOOD.md` / `PATCHES.md` / `UI-NOTES.md` 中的个人绝对路径
       已替换为 `<workspace>` / `<DSH_HOME>` / `<user-home>` 占位（保留证据可读性）。
 - [x] **社区文件**：`CONTRIBUTING.md`、`SECURITY.md`（私有漏洞报告）；Issue/PR 模板暂不需要。
@@ -79,8 +79,10 @@
 ## 通过 GitHub Actions 发包（npm Trusted Publishing）
 
 1. npm 包的 Settings → Trusted publishing 添加 GitHub Actions：组织或用户 `0tests`、仓库 `dsh-approval-consult`、工作流文件名 `publish.yml`、Environment 留空（当前发布任务未声明 environment）。启用直接发布 `npm publish`；只有 staged publish 权限不会让现有工作流成功。不配置长期 token。
-2. 更新 `package.json` 的版本和 CHANGELOG，合入 main 并等待 CI 全绿。在 Actions → Publish to npm 可手动运行打包验证；它只上传待检查的归档，不发布到 npm。
-3. 在已通过 CI 的 main 提交创建正式 GitHub Release（例如 tag `v1.4.0`，必须与包版本一致）。发布事件自动触发校验、测试、打包，再由独立任务用 OIDC 发布归档。预发布 Release 不会推送 npm。
-4. 验证 Actions 发包任务成功，且 `npm view dsh-approval-consult@1.4.0 version dist.integrity --json` 与 `npm view dsh-approval-consult dist-tags --json` 返回预期版本。市场是否索引到新版本另行确认，不把 npm 发布等同于 App 上架。
+2. 更新 `package.json` 的版本和 CHANGELOG，用 `npm pack --ignore-scripts --dry-run` 检查清单，合入 main 并等待 CI 全绿。
+3. 在已通过 CI 的 main 提交创建正式 GitHub Release（例如 tag `v1.5.0`，必须与包版本一致）。发布事件自动触发校验、测试、打包，再由独立任务用 OIDC 发布归档。预发布 Release 不会推送 npm。
+4. 验证 Actions 发包任务成功，且 `npm view dsh-approval-consult@1.5.0 version dist.integrity --json` 与 `npm view dsh-approval-consult dist-tags --json` 返回预期版本。下载工作流产物 `npm-package/package.tgz`，校验 SHA-512 后改名为 `dsh-approval-consult-1.5.0.tgz`，上传到同一 Release。App 市场的索引进度需单独确认。
+
+**手动运行也会发布到 npm。** 只有在确认自动发布未成功且 npm 尚无该版本时，才从 main 手动运行 `Publish to npm`，填写已发布的正式 Release 标签 `release_tag`。
 
 [官方 npm Trusted Publishing 说明](https://docs.npmjs.com/trusted-publishers/)
