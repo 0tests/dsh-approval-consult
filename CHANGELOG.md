@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.5.1] - 2026-12-14
+
+- 适配 [DeepSeek Harness 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 和 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。继续使用宿主选定的模型和思考强度，Flash 的 API 名仍为 `deepseek-flash`。
+- 修复模型列表更新后咨询台仍沿用旧图片能力的问题。按服务商刷新缓存，忽略晚到的旧查询结果。提问只复查目标通道。
+- 补充官方审批卡、模型列表动态更新和电脑操作授权切换回归。应用访问与系统输入授权继续由宿主的专用卡片处理。
+
 ## [1.5.0] - 2026-12-13
 
 - 适配 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)。修复新版安装检查不通过、登录后咨询接口仍返回 503 的问题。新版仅允许有效的 owner 访问，旧版沿用宿主鉴权。

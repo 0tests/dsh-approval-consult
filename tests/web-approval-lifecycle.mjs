@@ -48,6 +48,27 @@ test('new and legacy DSH approval sources bind to the current session and react 
   }
 })
 
+test('a Computer Use question taking the approval card never inherits a tool decision', async () => {
+  for (const id of ['cua-app-access', 'cua-system-input']) {
+    const answers = []
+    const old = { kind: 'approval', key: 'card:1', callId: '1', answer: value => answers.push(value) }
+    const entries = new Map([['A', old]])
+    const h = client(['safeGet', 'pendingOf', 'panelApproval', 'decide'], {
+      currentSession: { get: () => 'A' },
+      statusSourceIsPendingMap: true,
+      statusSource: { getSnapshot: () => entries },
+    })
+    h.state.store.approvalKey = old.key
+    assert.equal(h.ctx.panelApproval(), old)
+    entries.set('A', { kind: 'question', key: 'question:1', answer: value => answers.push(value),
+      questions: [{ id, intent: { kind: 'approval', approve: 'Allow for this session', reject: 'Deny' } }] })
+    assert.equal(h.ctx.pendingOf('A'), null)
+    await h.ctx.decide(old, 'allowed-once')
+    assert.deepEqual(answers, [])
+    assert.equal(h.state.store.resolved, true)
+  }
+})
+
 test('decision re-reads the official card before the next React render', async () => {
   for (const change of ['switchCard', 'switchSession']) {
     const h = approvalClient(['decide'])

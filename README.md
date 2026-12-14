@@ -10,7 +10,9 @@
 
 这是一个本地 DSH 插件（宿主 Cordis 插件 + Web 面板 + 可选 DSH Go 原生面板），无构建步骤、无第三方运行时依赖。
 
-**v1.5.0** 适配 [DeepSeek Harness 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)，保留 0.2.x 兼容路径。DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板，读完回答后收起面板，在原卡作决定。[DSH Go 安装与入口](docs/DSH-GO.md)
+**v1.5.1** 适配 [DeepSeek Harness 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)，保留 0.2.x 兼容路径。[DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 继续使用 `deepseek-flash`。已有配置无需改名。宿主刷新模型列表后，咨询台会重新确认执行和审查通道的图片输入能力。
+
+DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板，读完回答后收起面板，在原卡作决定。[DSH Go 安装与入口](docs/DSH-GO.md)
 
 ---
 
@@ -39,23 +41,23 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 
 ## 安装
 
-插件本身要求 Node.js ≥ 20。运行 DSH 0.3.0-rc.1 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
+插件本身要求 Node.js ≥ 20。运行 DSH 0.3.0-rc.2 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
 
 ### 方式 A：npm
 
 将 [npm 包](https://www.npmjs.com/package/dsh-approval-consult) 安装到 Web 使用的 profile，随后重启 `dsh web`。
 
 ```sh
-dsh plugin --profile web add dsh-approval-consult@1.5.0
+dsh plugin --profile web add dsh-approval-consult@1.5.1
 ```
 
 ### 方式 B：从 Release 安装（tarball）
 
-1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.0) 下载
-   `dsh-approval-consult-1.5.0.tgz`；
+1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.1) 下载
+   `dsh-approval-consult-1.5.1.tgz`；
 2. 打开 DSH Web → 左侧「插件」→「添加插件」→「安装第三方插件」，填这个 tarball 的绝对路径，
    或直接填下载链接
-   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.5.0/dsh-approval-consult-1.5.0.tgz`；
+   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.5.1/dsh-approval-consult-1.5.1.tgz`；
 3. 安装完成后点「立即启用」，重启一次 `dsh web` 更稳。
 
 ### 方式 C：本地目录（源码 / 开发）
@@ -233,11 +235,13 @@ dsh plugin --profile web add dsh-approval-consult@1.5.0
 
 ## 兼容性与边界
 
+咨询台处理普通工具审批。DSH 0.3.0-rc.2 的电脑操作插件通过问答通道请求应用访问或系统输入权限，请直接在官方授权卡上选择。咨询台不会代答或记住授权。
+
 - **Web 与桌面端（DSH Desktop）**：桌面端内部跑的是同一套 DSH Web 应用（同一 `ctx.webServer`、同一套前端与
   `window.__ModuleLoader__` 客户端协议、同一批槽位），页面经 `dsh-app://app` 自定义协议反向代理到本地 host server。
   因此插件不需要改代码，**只需要装进桌面端使用的 `desktop` profile**（桌面端只启动该 profile）。
   安装方式与验证清单见 [`docs/DESKTOP.md`](docs/DESKTOP.md)。CLI / TUI 形态没有 UI，宿主插件本身无副作用。
-- **DSH 版本兼容性**已在 `0.3.0-rc.1` 和 `0.2.2-rc.5` 的独立 Web profile 中验证。打包安装后，用本地模拟模型检查了双通道咨询、转达、拒绝和下一轮上下文。其他版本的验证范围见[兼容性说明](docs/COMPATIBILITY.md)。
+- **DSH 版本兼容性**已在 `0.3.0-rc.2` 和 `0.2.2-rc.5` 的独立 Web profile 中验证。打包安装后，用本地模拟模型检查了双通道咨询、转达、拒绝和下一轮上下文。其他版本的验证范围见[兼容性说明](docs/COMPATIBILITY.md)。
 - **倒计时集成**：检测到插件时才读取倒计时状态。全局取消会影响所有待审批项，需要用户确认并收到成功回执。
 - **与官方 `@deepseek-ai/dsh-experimental-auto-review` 的可选依赖**：未安装时只保留执行 AI 通道（见上文）；已安装时两条通道都可用，且审查侧优先复用官方审查请求。
 - **常用问题持久化**：用户编辑后写入 `<dataDir>/presets.json`（默认 `~/.dsh-approval-consult`；UTF-8、原子写入），优先于 `config.presets`；删掉该文件或点「恢复默认」即回到配置/内置默认。npm 安装升级不会覆盖用户配置，不写 profile patch。

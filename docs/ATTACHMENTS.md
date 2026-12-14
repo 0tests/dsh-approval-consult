@@ -169,6 +169,8 @@
 探测输入：`attachmentsAvailable = ctx.get('attachments') != null`；
 `imageCapable(provider, model) = resolveModelInfo(...).inputModalities?.includes('image') === true`（缺省/异常 → false）。
 
+模型名称不变时，服务商也可能更新图片能力。`llm/models-updated` 让对应服务商的缓存和进行中查询失效，`llm/adapters-updated` 则清空所有路由的能力缓存。`/context` 并行查询两侧，`/ask` 只复查目标通道。若查询期间列表变化，重读一次。若再次变化，本次暂按不支持图片处理，下一次请求会重新检查。
+
 | 条件 | `features.attachments` | 客户端 |
 | --- | --- | --- |
 | 无 attachments 服务 | `{enabled:false, executor:false, reviewer:false}` | 按钮不存在、不挂 paste/drop、不发请求、无任何提示文案 |
