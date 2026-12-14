@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-13 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-14 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | `0.3.0-rc.1`、`0.2.2-rc.5` 使用打包插件和本地模拟模型验证 | `0.2.1-rc.2`、`0.2.2-rc.1` 有历史实机记录。其他版本的源码回放见第 1.4 节 |
+| DSH Web | `0.3.0-rc.2`、`0.2.2-rc.5` 使用打包插件和本地模拟模型验证 | `0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.1` 有历史验收记录。其他版本的源码回放见第 1.5 节 |
 | DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0` 原生协议 | 检查原生面板与聊天加号入口。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | DSH 0.3.0-rc.1 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| Node | 插件自身 `>=20.0.0` | DSH 0.3.0-rc.2 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -45,10 +45,16 @@
 
 ## 1.4 DSH 0.3.0-rc.1
 
-- 对照 [官方发布](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) 的提交 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`。CI 用同版 `dsh-app-boot` 检查清单，以官方审批卡验证面板决策只提交一次。
+- 对照 [官方发布](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) 的提交 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`。v1.5.0 使用同版 `dsh-app-boot` 检查清单，以官方审批卡验证面板决策只提交一次。
 - HTTP 路由声明 `auth: 'required'`。新版宿主传入的第三个参数是已认证的 peer，插件只允许有效的 owner 访问。旧版双参数路由继续调用 `connection.requestRejection`，两种凭据均缺失时拒绝访问。
 - PTC 的现场父调用可能是令牌或 `{ token, host }`。需要同一步的分发事件、可见根调用及匹配的父调用、工具和参数，才会组装嵌套工具的咨询材料。审查材料读取会话当前工作目录，只有子代理的直接上级消息属于指令。
-- 分别在 `0.2.2-rc.2`、`0.2.2-rc.5`、`0.2.3-alpha.3`、`0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1` 回放官方审查请求。CI 固定检查其中的 `0.2.2-rc.2`、`0.2.3-alpha.3` 和 `0.3.0-rc.1`。
+
+## 1.5 DSH 0.3.0-rc.2 与 DeepSeek V4.1 Flash 1214
+
+- CI 使用 [DSH 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 的提交 `3c8592f5417a5cb74e52832ac656260f3a3b58ee` 及同版安装检查器和审批客户端。rc.1 与 rc.2 的自动审查实现相同。
+- [DeepSeek 官方模型表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)中，1214 版仍使用 `deepseek-flash`。咨询沿用各自的模型、服务商和思考强度。图片能力以宿主返回的 `inputModalities` 为准，按[模型列表事件](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/llm/llm/src/types.ts)刷新。
+- 电脑操作的[应用访问与系统输入授权](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/computer-use/cua/src/client/ApplicationApproval.tsx)复用审批卡外观，交互类型为 `question`。咨询台只处理 `kind: 'approval'` 的工具审批。卡片切换后，旧面板不能对新卡作答。
+- 在 `0.2.2-rc.2`、`0.2.2-rc.5`、`0.2.3-alpha.3`、`0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 回放官方审查请求。CI 固定检查其中的 `0.2.2-rc.2`、`0.2.3-alpha.3` 和 `0.3.0-rc.2`。
 
 ## 2. DSH 扩展面（必需）
 

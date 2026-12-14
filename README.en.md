@@ -11,7 +11,9 @@ While a tool call is waiting for your approval, it lets you **ask the executing 
 auto-review AI independently** — two isolated channels, free-form Q&A plus common preset
 questions, without leaving the approval card.
 
-**v1.5.0** supports [DeepSeek Harness 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) and keeps the 0.2.x integration. On DSH Go with the local engine, open **+ → Consult** in the chat composer, ask about a pending approval, then return to its card to decide. [Installation, supported hosts and verification](docs/DSH-GO.md)
+**v1.5.1** supports [DeepSeek Harness 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) and keeps the 0.2.x integration. [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) still uses `deepseek-flash`. The panel refreshes image support for each channel when the provider updates its model catalog.
+
+On DSH Go with the local engine, open **+ → Consult** in the chat composer, ask about a pending approval, then return to its card to decide. [Installation, supported hosts and verification](docs/DSH-GO.md)
 
 ![Approval consultation panel](docs/assets/panel-desktop.png)
 
@@ -50,17 +52,17 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 ## Install
 
-The plugin requires Node `>=20`. DSH 0.3.0-rc.1 requires Node `^24.22.3 || >=26.13.1`.
+The plugin requires Node `>=20`. DSH 0.3.0-rc.2 requires Node `^24.22.3 || >=26.13.1`.
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.5.0
+dsh plugin --profile web add dsh-approval-consult@1.5.1
 ```
 
 Or install the release tarball:
 
-1. Download `dsh-approval-consult-1.5.0.tgz` from
-   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.0).
+1. Download `dsh-approval-consult-1.5.1.tgz` from
+   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.1).
 2. Open DSH Web → **Plugins** → **Add plugin** → **Install third-party plugin** and point it at the
    tarball's absolute path (or the download URL directly).
 3. Enable it and restart `dsh web` once.
@@ -88,6 +90,9 @@ Alternatively clone the repository and install its directory, or use `plugin_man
 
 ## Compatibility
 
+The panel handles tool approvals. Computer Use asks about application access and system input through
+the host's question channel. Decide on the official card. The panel never answers or stores these grants.
+
 See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the full matrix (DSH surface, optional plugins,
 browser fallbacks, data & privacy). Highlights:
 
@@ -107,7 +112,7 @@ browser fallbacks, data & privacy). Highlights:
 ```bash
 npm run check   # syntax
 npm test        # unit, security, lifecycle, compatibility, client races, locale and CSS
-# Node >=24.9, with a supported DSH checkout such as dsh-v0.3.0-rc.1
+# Node >=24.9, with a supported DSH checkout such as dsh-v0.3.0-rc.2
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 
@@ -121,7 +126,7 @@ from the MIT-licensed DSH auto-review package and is automatically refreshed fro
 
 ## Status
 
-We tested the packaged plugin in clean DSH Web profiles on 0.3.0-rc.1 and 0.2.2-rc.5 with local
+We tested the packaged plugin in clean DSH Web profiles on 0.3.0-rc.2 and 0.2.2-rc.5 with local
 model stubs. Both channels answered, the reviewer reply reached the main conversation on request,
 and rejecting the approval delivered the expected context on the next turn. Current DSH routes require
 an authenticated owner. Older Web servers continue to use `connection.requestRejection`.

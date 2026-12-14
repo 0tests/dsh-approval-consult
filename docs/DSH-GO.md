@@ -13,7 +13,7 @@
 
 ## 安装到手机本机引擎
 
-在官方 App 的插件市场「全部」搜索 `dsh-approval-consult`。引擎为 DSH 0.3.0-rc.1 时，请选择插件 v1.5.0 或更新版本。如果市场尚未更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.0) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
+在官方 App 的插件市场「全部」搜索 `dsh-approval-consult`。引擎为 DSH 0.3.0-rc.2 时，请选择插件 v1.5.1 或更新版本。如果市场尚未更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.1) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
 
 手动安装时，解压 `.tgz`，把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境。在 Go 的本机终端运行以下命令，并将路径替换为实际目录。
 
@@ -43,7 +43,7 @@ npm run test:go -- /path/to/dsh-Go
 node /path/to/dsh-Go/sdk/plugin-kit/bin/check.mjs . --load
 
 # 可选：隔离安装浏览器测试依赖，不加入插件运行时依赖
-npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.1 @deepseek-ai/dsh-app-boot@0.3.0-rc.1
+npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.2 @deepseek-ai/dsh-app-boot@0.3.0-rc.2
 node .test-browser/node_modules/playwright/cli.js install chromium
 npm run test:browser -- .test-browser /path/to/dsh-Go .browser-results
 ```

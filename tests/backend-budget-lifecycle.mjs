@@ -143,26 +143,43 @@ test('detailed diagnostics include safe error metadata without the provider mess
   assert.doesNotMatch(JSON.stringify(body), /private request detail/)
 })
 
-test('adapter changes prevent an older capability query from replacing newer results', async (t) => {
+test('continuous model refreshes leave images disabled until a stable lookup', async t => {
   const h = host(t, {}, { services: { attachments: {} } })
-  h.main()
+  const main = h.main()
   const { key } = h.pending()
-  const started = deferred(), release = deferred()
-  let calls = 0
+  let lookups = 0
   h.ctx.llm.resolveModelInfo = async () => {
-    if (++calls === 1) { started.resolve(); return release.promise }
-    return { inputModalities: [] }
+    if (++lookups <= 2) h.hooks.get('llm/models-updated').fn(main.provider)
+    return { inputModalities: ['image'] }
   }
-  const getCap = async () => (await h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))).body.features.attachments.executor
-  const first = getCap()
-  await started.promise
-  h.hooks.get('llm/adapters-updated').fn()
-  assert.equal(await getCap(), false)
-  release.resolve({ inputModalities: ['image'] })
-  assert.equal(await first, false)
-  assert.equal(await getCap(), false)
-  assert.equal(calls, 2)
+  const caps = async () => (await h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))).body.features.attachments
+  assert.equal((await caps()).executor, false)
+  assert.equal(lookups, 2)
+  assert.equal((await caps()).executor, true)
 })
+
+for (const event of ['llm/adapters-updated', 'llm/models-updated']) {
+  test(`${event} prevents a late capability lookup from replacing newer results`, async (t) => {
+    const h = host(t, {}, { services: { attachments: {} } })
+    const main = h.main()
+    const { key } = h.pending()
+    const started = deferred(), release = deferred()
+    let calls = 0
+    h.ctx.llm.resolveModelInfo = async () => {
+      if (++calls === 1) { started.resolve(); return release.promise }
+      return { inputModalities: [] }
+    }
+    const getCap = async () => (await h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))).body.features.attachments.executor
+    const first = getCap()
+    await started.promise
+    h.hooks.get(event).fn(...(event === 'llm/models-updated' ? [main.provider] : []))
+    assert.equal(await getCap(), false)
+    release.resolve({ inputModalities: ['image'] })
+    assert.equal(await first, false)
+    assert.equal(await getCap(), false)
+    assert.equal(calls, 2)
+  })
+}
 
 test('history with no limit returns the eight latest consulted approvals', async (t) => {
   const h = host(t)

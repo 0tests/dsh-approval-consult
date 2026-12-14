@@ -65,8 +65,8 @@ export function host(t, config = {}, options = {}) {
       const stream = hooks.get('llm/stream').fn(options, async function* () { yield* chunks })
       for await (const _ of stream) { /* Consume the transparent host stream. */ }
     },
-    main() {
-      const options = { sessionId: 'A', provider: 'mock', model: 'mock', tools: [schema], messages: [{ role: 'system', content: [{ type: 'text', text: 'system' }] }] }
+    main(overrides = {}) {
+      const options = { sessionId: 'A', provider: 'mock', model: 'mock', tools: [schema], messages: [{ role: 'system', content: [{ type: 'text', text: 'system' }] }], ...overrides }
       hooks.get('llm/stream').fn(options, () => null)
       return options
     },

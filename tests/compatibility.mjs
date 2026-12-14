@@ -66,6 +66,74 @@ export function reviewOptions(mode = 'native', args = { command: 'echo test' }) 
 }
 
 
+test('V4.1 Flash keeps the selected routes and refreshes image support per provider', async (t) => {
+  const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })
+  const main = h.main({ provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'high' })
+  const review = { ...reviewOptions(), provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'low' }
+  const { key } = await h.pending('call-1', undefined, false, () => h.capture(review, [
+    { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
+  ]))
+  const calls = [], sent = []
+  const vision = new Set([review.provider])
+  h.ctx.llm.resolveModelInfo = async (provider, model) => {
+    calls.push([provider, model])
+    return { inputModalities: vision.has(provider) ? ['text', 'image'] : ['text'] }
+  }
+  const caps = async () => (await h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))).body.features.attachments
+  assert.deepEqual(await caps(), { enabled: true, executor: false, reviewer: true })
+  vision.add(main.provider)
+  h.hooks.get('llm/models-updated').fn(main.provider)
+  assert.deepEqual(await caps(), { enabled: true, executor: true, reviewer: true })
+  assert.deepEqual(calls, [[main.provider, main.model], [review.provider, review.model], [main.provider, main.model]])
+  const upload = await h.request('/attachment?sessionId=A&mediaType=image/png&consultKey=' + encodeURIComponent(key), 'ok')
+  const ask = target => h.request('/ask', { sessionId: 'A', consultKey: key, target, question: 'What is shown?', attachmentIds: [upload.body.attachment.id] })
+  h.ctx.llm.stream = async function* (options) {
+    sent.push(options)
+    yield { type: 'text-delta', text: 'answer' }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+  assert.equal((await ask('executor')).status, 200)
+  await turn()
+  vision.delete(review.provider)
+  h.hooks.get('llm/models-updated').fn(review.provider)
+  assert.equal((await ask('reviewer')).status, 200)
+  await turn()
+  assert.equal(sent.length, 2)
+  for (const [options, original] of [[sent[0], main], [sent[1], review]]) {
+    assert.equal(options.provider, original.provider)
+    assert.equal(options.model, original.model)
+    assert.equal(options.reasoningEffort, original.reasoningEffort)
+    assert.equal(options.purpose, 'approval-consult')
+    assert.deepEqual(options.messages.slice(0, original.messages.length), original.messages)
+  }
+  assert.equal(sent[0].messages.at(-1).content.some(b => b.type === 'image'), true)
+  assert.equal(sent[1].messages.at(-1).content.some(b => b.type === 'image'), false)
+  vision.delete(main.provider)
+  h.hooks.get('llm/models-updated').fn(main.provider)
+  assert.equal((await ask('executor')).body.code, 'model-no-image-input')
+  assert.equal(sent.length, 2)
+})
+
+test('a catalog change while the other channel resolves cannot leave stale image support', async (t) => {
+  const h = host(t, {}, { services: { attachments: {} } })
+  const main = h.main({ provider: 'deepseek-official', model: 'deepseek-flash' })
+  const review = { ...reviewOptions(), provider: 'deepseek-account', model: main.model }
+  const { key } = await h.pending('call-1', undefined, false, () => h.capture(review, [
+    { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
+  ]))
+  let vision = true
+  h.ctx.llm.resolveModelInfo = async provider => {
+    if (provider === review.provider) {
+      await turn()
+      vision = false
+      h.hooks.get('llm/models-updated').fn(main.provider)
+    }
+    return { inputModalities: vision ? ['text', 'image'] : ['text'] }
+  }
+  const context = await h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))
+  assert.deepEqual(context.body.features.attachments, { enabled: true, executor: false, reviewer: false })
+})
+
 for (const mode of ['native', 'ptc-inner']) {
   test(`rc.2 ${mode}: capture, match exact action and preserve the review prefix`, async (t) => {
     const h = host(t), original = reviewOptions(mode)

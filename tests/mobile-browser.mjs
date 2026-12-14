@@ -1,5 +1,5 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.1 @deepseek-ai/dsh-app-boot@0.3.0-rc.1
+// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.2 @deepseek-ai/dsh-app-boot@0.3.0-rc.2
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
