@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-14 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-19 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | `0.3.0-rc.2`、`0.2.2-rc.5` 使用打包插件和本地模拟模型验证 | `0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.1` 有历史验收记录。其他版本的源码回放见第 1.5 节 |
+| DSH Web | v1.5.2 使用打包插件和本地模拟模型验证 `0.3.0-rc.4` 和 `0.3.0-rc.3` | `0.3.0-rc.2`、`0.3.0-rc.1`、`0.2.2-rc.5`、`0.2.2-rc.1` 和 `0.2.1-rc.2` 有历史验收记录。源码回放见第 1.5 和 1.6 节 |
 | DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0` 原生协议 | 检查原生面板与聊天加号入口。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | DSH 0.3.0-rc.2 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| Node | 插件自身 `>=20.0.0` | DSH 0.3.0-rc.3 和 rc.4 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -55,6 +55,13 @@
 - [DeepSeek 官方模型表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)中，1214 版仍使用 `deepseek-flash`。咨询沿用各自的模型、服务商和思考强度。图片能力以宿主返回的 `inputModalities` 为准，按[模型列表事件](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/llm/llm/src/types.ts)刷新。
 - 电脑操作的[应用访问与系统输入授权](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/computer-use/cua/src/client/ApplicationApproval.tsx)复用审批卡外观，交互类型为 `question`。咨询台只处理 `kind: 'approval'` 的工具审批。卡片切换后，旧面板不能对新卡作答。
 - 在 `0.2.2-rc.2`、`0.2.2-rc.5`、`0.2.3-alpha.3`、`0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 回放官方审查请求。CI 固定检查其中的 `0.2.2-rc.2`、`0.2.3-alpha.3` 和 `0.3.0-rc.2`。
+
+## 1.6 DSH 0.3.0-rc.3 和 0.3.0-rc.4
+
+- v1.5.2 在 `dsh.compatibility.dshReleases` 中逐版列出验证结果。[宿主安装检查](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/apps/cli/README.zh.md)使用的 `engines.dsh` 范围已覆盖这两版，无需豁免。
+- CI 固定使用 [rc.3 源码](https://github.com/deepseek-ai/deepseek-harness/commit/181d6850adc0aee018af2e4d66def7f42f23e3be) 和 [rc.4 源码](https://github.com/deepseek-ai/deepseek-harness/commit/22a53e17f6b4c38096bfa655da76c46f2f9887b3) 回放原生与嵌套工具的审查请求。浏览器测试分别加载 rc.2、rc.3、rc.4 的安装检查器和对应版本的官方审批卡。
+- rc.3 起，[电脑操作授权](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/computer-use/cua/README.zh.md)默认等待 30 秒。应用访问与系统输入仍使用 `question` 通道，咨询台不会回答这些请求或清除其倒计时。可选的 `dsh-approval-timeout` 插件处理普通工具审批，两种计时相互独立。
+- rc.4 的 [Bash 工具](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/shell/tool-bash/README.zh.md) 在执行时允许省略 `description`。咨询台按实际调用参数展示命令，保留对应的审查结果和追问上下文。
 
 ## 2. DSH 扩展面（必需）
 
@@ -111,7 +118,7 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 ```bash
 npm test          # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check     # 语法检查
-# Node >=24.9，传入 rc.2 官方源码目录：
+# Node >=24.9，传入官方源码目录，例如 dsh-v0.3.0-rc.4
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 

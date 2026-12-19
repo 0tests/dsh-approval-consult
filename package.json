@@ -1,9 +1,9 @@
 {
   "name": "dsh-approval-consult",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "license": "MIT",
   "type": "module",
-  "description": "Approval consultation panel for DeepSeek Harness: while a tool call waits for approval, ask the executor AI and the auto-review AI independently, in two isolated channels with prompt-cache reuse.",
+  "description": "Approval consultation for DeepSeek Harness. Tested on DSH Web 0.3.0-rc.4 and 0.3.0-rc.3. Ask the executor and reviewer separately before approving a tool call.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/0tests/dsh-approval-consult.git"
@@ -61,7 +61,9 @@
         "0.2.3-alpha.4": "compatible",
         "0.3.0-alpha.1": "compatible",
         "0.3.0-rc.1": "compatible",
-        "0.3.0-rc.2": "compatible"
+        "0.3.0-rc.2": "compatible",
+        "0.3.0-rc.3": "compatible",
+        "0.3.0-rc.4": "compatible"
       }
     },
     "client": {

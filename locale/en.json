@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Approval Consult",
-    "description": "While an approval is pending, ask the executing AI and the review AI separately, then decide with the full picture. Answers can be relayed to the executor and kept in the session."
+    "description": "Tested on DSH Web 0.3.0-rc.4 and 0.3.0-rc.3. Ask the executor and reviewer separately before approving a tool call. Relay answers to the executor and keep them in the conversation."
   }
 }
