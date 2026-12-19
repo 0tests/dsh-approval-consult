@@ -54,17 +54,45 @@ test('ask deduplication remains scoped to the approval and rejects changed inten
   assert.equal(r.threads.executor.length, 1)
 })
 
-export function reviewOptions(mode = 'native', args = { command: 'echo test' }) {
+export function reviewOptions(mode = 'native', args = { command: 'echo test' }, tool = schema) {
   return {
     provider: 'mock', model: 'mock', sessionId: 'A', system: policy, purpose: 'auto-review',
     messages: [user('ENVIRONMENT\n{"cwd":"/project"}'),
       user(JSON.stringify({ kind: 'user-message', role: 'user-instruction', source: { kind: 'user' }, content: [{ type: 'text', text: 'test task' }] })),
-      user(JSON.stringify({ kind: 'tool-schema', role: 'fact', mode, ...schema })),
-      user(JSON.stringify({ kind: 'tool-call', role: 'fact', mode, name: schema.name, arguments: JSON.stringify(args) })),
+      user(JSON.stringify({ kind: 'tool-schema', role: 'fact', mode, ...tool })),
+      user(JSON.stringify({ kind: 'tool-call', role: 'fact', mode, name: tool.name, arguments: JSON.stringify(args) })),
     ],
   }
 }
 
+test('rc.4 Bash without a description keeps the command and its review available for follow-up', async (t) => {
+  // The model-facing schema still asks for both fields. Bash accepts a command alone at runtime.
+  const bash = {
+    name: 'bash', description: 'Run a Bash command',
+    parameters: {
+      type: 'object', required: ['description', 'command'],
+      properties: { description: { type: 'string' }, command: { type: 'string' } },
+    },
+  }
+  const h = host(t, {}, { schema: bash })
+  h.main()
+  const args = { command: 'git status' }
+  const review = reviewOptions('native', args, bash)
+  await h.pending('bash-1', args, false, () => h.capture(review, [
+    { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
+  ]))
+  const { status, body } = await h.request('/context?sessionId=A&callId=bash-1')
+  assert.equal(status, 200)
+  assert.deepEqual(JSON.parse(body.executor.argumentsPreview), args)
+  assert.equal(body.reviewer.advisory, false)
+  assert.equal(body.reviewer.action.name, 'bash')
+  assert.equal(body.reviewer.decision, 'deny')
+  const ask = await h.request('/ask', { sessionId: 'A', consultKey: body.consultKey, target: 'reviewer', question: 'Why?' })
+  assert.equal(ask.status, 200)
+  await turn()
+  const updated = await h.request('/context?sessionId=A&callId=bash-1')
+  assert.equal(updated.body.threads.reviewer[0].answer, 'test answer')
+})
 
 test('V4.1 Flash keeps the selected routes and refreshes image support per provider', async (t) => {
   const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })

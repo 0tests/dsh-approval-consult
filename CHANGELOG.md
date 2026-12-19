@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.5.2] - 2026-12-19
+
+- 已在 [DSH Web 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 [0.3.0-rc.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3) 验证。包清单、中英文插件简介和首页徽章现在标出适配版本。原有版本范围和用户配置保持不变。
+- 添加 Bash 省略命令说明时的审批回归，检查命令预览、审查结果和追问。电脑操作的应用授权与系统输入倒计时仍由 DSH 处理。
+- CI 增加两个版本的官方审查请求回放、安装兼容性检查与 Chromium 审批卡测试。[验证范围](docs/VERIFICATION.md)
+
 ## [1.5.1] - 2026-12-14
 
 - 适配 [DeepSeek Harness 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) 和 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。继续使用宿主选定的模型和思考强度，Flash 的 API 名仍为 `deepseek-flash`。

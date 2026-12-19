@@ -3,6 +3,7 @@
 [![ci](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml/badge.svg)](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-approval-consult.svg)](https://www.npmjs.com/package/dsh-approval-consult)
+[![Tested on DSH Web 0.3.0-rc.4](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.4-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md)
 
 > **English** · [中文主 README](README.md)
 
@@ -11,7 +12,9 @@ While a tool call is waiting for your approval, it lets you **ask the executing 
 auto-review AI independently** — two isolated channels, free-form Q&A plus common preset
 questions, without leaving the approval card.
 
-**v1.5.1** supports [DeepSeek Harness 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) and keeps the 0.2.x integration. [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) still uses `deepseek-flash`. The panel refreshes image support for each channel when the provider updates its model catalog.
+**v1.5.2 has been tested on DSH Web 0.3.0-rc.4 and 0.3.0-rc.3.** It also supports rc.2, rc.1 and the [tested 0.2.x versions](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md). Existing settings carry over.
+
+[DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) still uses `deepseek-flash`. The panel refreshes image support for each channel when the provider updates its model catalog.
 
 On DSH Go with the local engine, open **+ → Consult** in the chat composer, ask about a pending approval, then return to its card to decide. [Installation, supported hosts and verification](docs/DSH-GO.md)
 
@@ -52,17 +55,17 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 ## Install
 
-The plugin requires Node `>=20`. DSH 0.3.0-rc.2 requires Node `^24.22.3 || >=26.13.1`.
+The plugin requires Node `>=20`. DSH 0.3.0-rc.4 requires Node `^24.22.3 || >=26.13.1`.
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.5.1
+dsh plugin --profile web add dsh-approval-consult@1.5.2
 ```
 
 Or install the release tarball:
 
-1. Download `dsh-approval-consult-1.5.1.tgz` from
-   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.1).
+1. Download `dsh-approval-consult-1.5.2.tgz` from
+   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.2).
 2. Open DSH Web → **Plugins** → **Add plugin** → **Install third-party plugin** and point it at the
    tarball's absolute path (or the download URL directly).
 3. Enable it and restart `dsh web` once.
@@ -112,7 +115,7 @@ browser fallbacks, data & privacy). Highlights:
 ```bash
 npm run check   # syntax
 npm test        # unit, security, lifecycle, compatibility, client races, locale and CSS
-# Node >=24.9, with a supported DSH checkout such as dsh-v0.3.0-rc.2
+# Node >=24.9, with a supported DSH checkout such as dsh-v0.3.0-rc.4
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 
@@ -126,9 +129,11 @@ from the MIT-licensed DSH auto-review package and is automatically refreshed fro
 
 ## Status
 
-We tested the packaged plugin in clean DSH Web profiles on 0.3.0-rc.2 and 0.2.2-rc.5 with local
+We tested the packaged plugin in clean DSH Web profiles on 0.3.0-rc.4 and 0.3.0-rc.3 with local
 model stubs. Both channels answered, the reviewer reply reached the main conversation on request,
 and rejecting the approval delivered the expected context on the next turn. Current DSH routes require
 an authenticated owner. Older Web servers continue to use `connection.requestRejection`.
+
+Computer Use asks for app access and system input on its own cards. In rc.3 and rc.4 these requests time out after 30 seconds by default. The consultation panel leaves the decision and timer to DSH.
 
 See [CHANGELOG.md](CHANGELOG.md) and [docs/PUBLISHING.md](docs/PUBLISHING.md).

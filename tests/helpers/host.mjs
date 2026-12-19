@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { apply } from '../../lib/impl.js'
 const STATE = '__DSH_APPROVAL_CONSULT_STATE_V1__'
-const schema = { name: 'shell', description: 'Run a command', parameters: { type: 'object' } }
 const deferred = () => {
   let resolve
   const promise = new Promise((r) => { resolve = r })
@@ -10,6 +9,7 @@ const deferred = () => {
 }
 
 export function host(t, config = {}, options = {}) {
+  const schema = options.schema ?? { name: 'shell', description: 'Run a command', parameters: { type: 'object' } }
   delete globalThis[STATE]
   const routes = new Map(), hooks = new Map(), intervals = new Map(), events = [], injections = []
   const session = {

@@ -60,6 +60,32 @@ jobs:
         if: matrix.node == '24'
         run: npm run test:upstream -- .upstream-dsh-rc
 
+      - name: Read DSH 0.3.0-rc.3 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: 181d6850adc0aee018af2e4d66def7f42f23e3be
+          path: .upstream-dsh-rc3
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.3.0-rc.3 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-rc3
+
+      - name: Read DSH 0.3.0-rc.4 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: 22a53e17f6b4c38096bfa655da76c46f2f9887b3
+          path: .upstream-dsh-rc4
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.3.0-rc.4 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-rc4
+
   native-contract:
     strategy:
       fail-fast: false
@@ -90,6 +116,10 @@ jobs:
 
   mobile-browser:
     # Playwright 1.56.1 provides Chromium dependencies for Ubuntu 24.04.
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +134,7 @@ jobs:
           sparse-checkout: app/assets/web
           persist-credentials: false
       - name: Install isolated browser test dependencies
-        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.2 @deepseek-ai/dsh-app-boot@0.3.0-rc.2
+        run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@${{ matrix.dsh }} @deepseek-ai/dsh-app-boot@${{ matrix.dsh }}
       - name: Install test Chromium
         run: node .test-browser/node_modules/playwright/cli.js install --with-deps chromium
       - name: Check DSH installation, approval card, mobile layout and reconnect
@@ -112,6 +142,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mobile-browser-screenshots
+          name: mobile-browser-screenshots-${{ matrix.dsh }}
           path: .browser-results/
           retention-days: 7
