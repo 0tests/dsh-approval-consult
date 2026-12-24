@@ -65,34 +65,37 @@ export function reviewOptions(mode = 'native', args = { command: 'echo test' }, 
   }
 }
 
-test('rc.4 Bash without a description keeps the command and its review available for follow-up', async (t) => {
-  // The model-facing schema still asks for both fields. Bash accepts a command alone at runtime.
-  const bash = {
-    name: 'bash', description: 'Run a Bash command',
-    parameters: {
-      type: 'object', required: ['description', 'command'],
-      properties: { description: { type: 'string' }, command: { type: 'string' } },
-    },
-  }
-  const h = host(t, {}, { schema: bash })
-  h.main()
-  const args = { command: 'git status' }
-  const review = reviewOptions('native', args, bash)
-  await h.pending('bash-1', args, false, () => h.capture(review, [
-    { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
-  ]))
-  const { status, body } = await h.request('/context?sessionId=A&callId=bash-1')
-  assert.equal(status, 200)
-  assert.deepEqual(JSON.parse(body.executor.argumentsPreview), args)
-  assert.equal(body.reviewer.advisory, false)
-  assert.equal(body.reviewer.action.name, 'bash')
-  assert.equal(body.reviewer.decision, 'deny')
-  const ask = await h.request('/ask', { sessionId: 'A', consultKey: body.consultKey, target: 'reviewer', question: 'Why?' })
-  assert.equal(ask.status, 200)
-  await turn()
-  const updated = await h.request('/context?sessionId=A&callId=bash-1')
-  assert.equal(updated.body.threads.reviewer[0].answer, 'test answer')
-})
+for (const name of ['bash', 'pwsh']) {
+  test(`${name} without a description keeps the command and its review available for follow-up`, async (t) => {
+    // rc.4 Bash and rc.5 PowerShell still advertise both fields but accept the command alone.
+    const tool = {
+      name, description: 'Run a command',
+      parameters: {
+        type: 'object', required: ['description', 'command'],
+        properties: { description: { type: 'string' }, command: { type: 'string' } },
+      },
+    }
+    const h = host(t, {}, { schema: tool })
+    h.main()
+    const args = { command: 'git status' }
+    const review = reviewOptions('native', args, tool)
+    await h.pending('cmd', args, false, () => h.capture(review, [
+      { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
+    ]))
+    const path = '/context?sessionId=A&callId=cmd'
+    const { status, body } = await h.request(path)
+    assert.equal(status, 200)
+    assert.deepEqual(JSON.parse(body.executor.argumentsPreview), args)
+    assert.equal(body.reviewer.advisory, false)
+    assert.equal(body.reviewer.action.name, name)
+    assert.equal(body.reviewer.decision, 'deny')
+    const ask = await h.request('/ask', { sessionId: 'A', consultKey: body.consultKey, target: 'reviewer', question: 'Why?' })
+    assert.equal(ask.status, 200)
+    await turn()
+    const updated = await h.request(path)
+    assert.equal(updated.body.threads.reviewer[0].answer, 'test answer')
+  })
+}
 
 test('V4.1 Flash keeps the selected routes and refreshes image support per provider', async (t) => {
   const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })
@@ -140,6 +143,38 @@ test('V4.1 Flash keeps the selected routes and refreshes image support per provi
   h.hooks.get('llm/models-updated').fn(main.provider)
   assert.equal((await ask('executor')).body.code, 'model-no-image-input')
   assert.equal(sent.length, 2)
+})
+
+test('0.4 follow-ups use the captured auxiliary auto-review model and effort independently of the primary', async (t) => {
+  const sent = []
+  const h = host(t, {}, { services: { llm: {
+    async *stream(options) {
+      sent.push(options)
+      yield { type: 'text-delta', text: 'explanation' }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    },
+  } } })
+  const executor = { provider: 'primary', model: 'deepseek-flash', reasoningEffort: 'low' }
+  const reviewer = { provider: 'auxiliary', model: 'deepseek-v4-pro', reasoningEffort: 'high' }
+  h.main(executor)
+  const review = { ...reviewOptions(), ...reviewer, temperature: 0 }
+  await h.pending('cmd', undefined, false, () => h.capture(review, [
+    { type: 'text-delta', text: '{"risk":"medium","decision":"deny"}' }, { type: 'finish', reason: { kind: 'stop' } },
+  ]))
+  const { body } = await h.request('/context?sessionId=A&callId=cmd')
+  assert.equal(body.reviewer.advisory, false)
+  assert.equal(body.reviewer.model, reviewer.model)
+  assert.equal(body.executor.model, executor.model)
+  for (const [target, route] of [['reviewer', reviewer], ['executor', executor]]) {
+    const ask = await h.request('/ask', { sessionId: 'A', consultKey: body.consultKey, target, question: 'Why?' })
+    assert.equal(ask.status, 200)
+    await turn()
+    const { provider, model, reasoningEffort, purpose } = sent.at(-1)
+    assert.deepEqual({ provider, model, reasoningEffort }, route)
+    assert.equal(purpose, 'approval-consult')
+  }
+  assert.equal(sent.length, 2)
+  assert.deepEqual(sent[0].messages.slice(0, review.messages.length), review.messages)
 })
 
 test('a catalog change while the other channel resolves cannot leave stale image support', async (t) => {
@@ -209,10 +244,17 @@ for (const ptc of [false, true]) {
     const h = host(t), args = { command: 'echo pending', text: 'PENDING_ACTION\n\nnot a delimiter' }
     const record = h.pending('call-1', args, ptc)
     assert.equal(h.hooks.get('tools/pre-execute').prepend, true)
+    assert.equal(h.hooks.get('approval/request').prepend, true)
+    const { reviewer } = (await h.request('/context?sessionId=A&callId=call-1')).body
+    assert.equal(reviewer.needsClassification, true)
+    assert.equal(reviewer.provider, 'mock')
+    assert.equal(reviewer.model, 'mock')
     assert.deepEqual(__test.normalizeArguments(record.advisorySnapshot.action.arguments), args)
     let sent
     h.ctx.llm.stream = async function* (options) { sent = options; yield { type: 'text-delta', text: '{"risk":"low","decision":"allow"}' }; yield { type: 'finish', reason: { kind: 'stop' } } }
     assert.equal((await h.request('/review', { sessionId: 'A', consultKey: record.key })).body.ok, true)
+    assert.equal(sent.provider, reviewer.provider)
+    assert.equal(sent.model, reviewer.model)
     assert.deepEqual(__test.normalizeArguments(__test.parseReviewRequest(sent).action.arguments), args)
     assert.equal(__test.parseReviewRequest(sent).action.mode, ptc ? 'ptc-inner' : 'native')
     assert.equal(sent.purpose, 'approval-consult')

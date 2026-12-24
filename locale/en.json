@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Approval Consult",
-    "description": "Tested on DSH Web 0.3.0-rc.4 and 0.3.0-rc.3. Ask the executor and reviewer separately before approving a tool call. Relay answers to the executor and keep them in the conversation."
+    "description": "Tested on DSH Web 0.4.0-alpha.1 and 0.3.0-rc.5. Ask the executor and reviewer separately before approving a tool call. Relay answers to the executor and keep them in the conversation."
   }
 }

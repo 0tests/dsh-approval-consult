@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-19 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-25 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | v1.5.2 使用打包插件和本地模拟模型验证 `0.3.0-rc.4` 和 `0.3.0-rc.3` | `0.3.0-rc.2`、`0.3.0-rc.1`、`0.2.2-rc.5`、`0.2.2-rc.1` 和 `0.2.1-rc.2` 有历史验收记录。源码回放见第 1.5 和 1.6 节 |
+| DSH Web | v1.6.0 使用打包插件和本地模拟模型验证 `0.4.0-alpha.1` 和 `0.3.0-rc.5`，回归 `0.3.0-rc.4`、`0.2.2-rc.5` | `0.3.0-rc.3` 至 `0.3.0-rc.1`、`0.2.2-rc.1` 和 `0.2.1-rc.2` 有历史验收记录。源码回放见第 1.5 至 1.7 节 |
 | DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0` 原生协议 | 检查原生面板与聊天加号入口。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | DSH 0.3.0-rc.3 和 rc.4 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| Node | 插件自身 `>=20.0.0` | DSH 0.4.0-alpha.1 和 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -63,6 +63,14 @@
 - rc.3 起，[电脑操作授权](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/computer-use/cua/README.zh.md)默认等待 30 秒。应用访问与系统输入仍使用 `question` 通道，咨询台不会回答这些请求或清除其倒计时。可选的 `dsh-approval-timeout` 插件处理普通工具审批，两种计时相互独立。
 - rc.4 的 [Bash 工具](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/shell/tool-bash/README.zh.md) 在执行时允许省略 `description`。咨询台按实际调用参数展示命令，保留对应的审查结果和追问上下文。
 
+## 1.7 DSH 0.3.0-rc.5 和 0.4.0-alpha.1
+
+- v1.6.0 在 `engines.dsh` 和 `dsh.compatibility.dsh` 中加入精确版本 `0.4.0-alpha.1`。原有范围已覆盖 rc.5。两版均列入 `dshReleases`，通过官方安装检查，无需兼容性豁免。
+- [rc.5 的 PowerShell 工具](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/packages/shell/tool-pwsh/src/index.ts)允许执行时省略 `description`。咨询台保留原始 `command`，按实际参数匹配审查记录。
+- 0.4 使用新版 [Cordis 事件参数](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-alpha.1/docs/upgrade-guide/v0.4.0-alpha.1/cordis-event-options/guide.zh.md)。咨询台在两个监听器上显式设置 `{ prepend: true }`，确保宿主接手审批前已记录工具参数和审批请求。最终决定仍由宿主返回。
+- 0.4 支持[单独设置自动审查模型](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-alpha.1/docs/upgrade-guide/v0.4.0-alpha.1/auxiliary-models/guide.zh.md)。追问复用已匹配请求的服务商、模型和思考强度。重新评估读取会话的当前工作目录，不改动工作区选择。
+- CI 回放 [rc.5](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261) 和 [alpha.1](https://github.com/deepseek-ai/deepseek-harness/commit/e018ed8b99eca2bef24dcd5299146e4e9ab002c4) 的原生和嵌套工具请求。浏览器测试覆盖 0.3.0-rc.2 至 rc.5 和 0.4.0-alpha.1，并用各自的 Cordis 验证审批顺序。
+
 ## 2. DSH 扩展面（必需）
 
 Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面板，无桥接时不注册；详情、安装和本阶段限制见 [DSH Go](DSH-GO.md)。
@@ -111,14 +119,14 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
   `dataDir` 配置 / `DSH_APPROVAL_CONSULT_DATA` > `$DSH_PROFILE_DIR/data/approval-consult` >
   `--profile` 推导的 `<home>/.dsh/profiles/<name>/data/approval-consult` > `<home>/.dsh-approval-consult`。
   这样 npm 安装升级不会覆盖用户配置；旧版写在包内 `data/presets.json` 的配置会自动读取并迁移。
-- 提问会把相应上下文发送给当前会话使用的模型服务商（与主对话相同的 provider/route）。
+- 执行侧问题发给主对话模型。匹配到官方审查请求时，审查侧问题发给该次审查的模型，两侧可能使用不同的服务商。没有原始请求时，基于审批卡理由的解释和手动重新评估使用会话主模型。重新评估前，Web 和 Go 会显示目标服务商与模型。
 
 ## 6. 升级 DSH 后的自检
 
 ```bash
 npm test          # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check     # 语法检查
-# Node >=24.9，传入官方源码目录，例如 dsh-v0.3.0-rc.4
+# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-alpha.1
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 

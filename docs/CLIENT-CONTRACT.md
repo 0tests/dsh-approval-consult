@@ -77,9 +77,10 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
   // 情况 2：没有捕获到官方审查，但可以 advisory 重新评估
   "reviewer": {
     "available": true, "advisory": true, "needsClassification": true,
+    "provider": "...", "model": "...", // 重新评估将使用的会话主模型
     "action": { "mode": "native", "name": "pwsh", "description": "...", "parameters": {...} },
     "historyCount": 11,
-    "hint": "没有捕获到官方审查请求，但有足够的材料让审查 AI 重新评估这次调用。"
+    "hint": "没有捕获到官方审查请求。重新评估和后续追问将使用会话主模型。"
   },
   // 情况 3：完全不可用
   // { "available": false, "reason": "no-review-captured|review-not-matched", "hint": "..." }
@@ -100,6 +101,7 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
 
 **能力开关（2026-10-31 新增，缺插件适配）**：
 
+- DSH 0.4 可单独选择自动审查模型。展示审查侧目标时读取 `reviewer.provider` 和 `reviewer.model`。v1.6.0 起，尚未分类的临时审查也会返回这两个字段。旧版缺少字段时可省略具体模型名。
 - `reviewerAvailable`：宿主检测官方自动审查插件是否安装/启用（`reviewerMode: auto`）。为 `false` 时：
   客户端**隐藏审查 AI tab、双问、审查侧文案与重新评估入口**，只保留执行 AI；宿主 `/ask`(reviewer)、
   `/review` 返回 `409 reviewer-unavailable`；`reviewer` 字段为 `null`，`compare:false`。

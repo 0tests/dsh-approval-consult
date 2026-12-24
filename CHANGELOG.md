@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.6.0] - 2026-12-25
+
+- 支持 [DSH Web 0.4.0-alpha.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.1) 和 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。修复新版 Cordis 下审批卡出现时咨询台可能还没收到工具参数或审批请求的问题。
+- 自动审查使用独立模型时，追问沿用本次审查的模型和思考强度。没有捕获到原始请求时，Web 和 Go 在重新评估前显示将接收材料的主模型及服务商。
+- 新增 PowerShell 缺少命令说明、独立审查模型、监听顺序和审批决定归属的回归。保留此前的安装范围与用户配置。[验收记录](docs/VERIFICATION.md)
+
 ## [1.5.2] - 2026-12-19
 
 - 已在 [DSH Web 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 [0.3.0-rc.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3) 验证。包清单、中英文插件简介和首页徽章现在标出适配版本。原有版本范围和用户配置保持不变。
