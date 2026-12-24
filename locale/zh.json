@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "审批咨询台",
-    "description": "已验证支持 DSH Web 0.3.0-rc.4 和 0.3.0-rc.3。审批时可分别询问执行 AI 与审查 AI，将回答转达给执行 AI 并保留在会话中。"
+    "description": "已验证支持 DSH Web 0.4.0-alpha.1 和 0.3.0-rc.5。审批时可分别询问执行 AI 与审查 AI，将回答转达给执行 AI 并保留在会话中。"
   }
 }

@@ -22,7 +22,7 @@ export function host(t, config = {}, options = {}) {
     registry: new Map(), agents: { list: () => [agent], get: (id) => id === session.id ? agent : undefined }, sessions: {},
     webServer: { register: route => { routes.set(route.path, route); return () => routes.delete(route.path) } },
     connection: {},
-    on: (name, fn, prepend) => { hooks.set(name, { fn, prepend }); return () => hooks.delete(name) },
+    on: (name, fn, options) => { hooks.set(name, { fn, prepend: options?.prepend }); return () => hooks.delete(name) },
     inject: (_services, fn) => { fn(ctx); return { dispose() {} } },
     llm: { stream: async function* () { yield { type: 'text-delta', text: 'test answer' } } },
     ...options.services,

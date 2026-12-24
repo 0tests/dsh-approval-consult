@@ -26,6 +26,15 @@ function submission(form, question = 'why?', target = 'executor') {
 }
 const askValue = (h, record, question) => submission(formFor(h, record), question)
 
+test('Go shows which primary model will receive a fresh assessment before sending it', (t) => {
+  const h = nativeHost(t)
+  h.main()
+  const record = h.pending()
+  const detail = snapshot(h, scoped(record.callId)).filter(node => node.type === 'text').map(node => node.text).join('\n')
+  assert.match(detail, /主模型 · mock · mock/)
+  assert.equal(h.state.stats.sideCalls, 0)
+})
+
 test('PTC scope pins an exact call; stale cards do not fall back to another call', async (t) => {
   const h = nativeHost(t); h.main()
   const first = h.pending('inner', { command: 'echo inner' }, true), other = h.pending('newer')

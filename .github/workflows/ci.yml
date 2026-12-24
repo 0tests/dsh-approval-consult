@@ -86,6 +86,32 @@ jobs:
         if: matrix.node == '24'
         run: npm run test:upstream -- .upstream-dsh-rc4
 
+      - name: Read DSH 0.3.0-rc.5 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: 42235f1263a2e7bd2e07617d27f498dcbb77a261
+          path: .upstream-dsh-rc5
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.3.0-rc.5 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-rc5
+
+      - name: Read DSH 0.4.0-alpha.1 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: e018ed8b99eca2bef24dcd5299146e4e9ab002c4
+          path: .upstream-dsh-040-alpha1
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.4.0-alpha.1 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-040-alpha1
+
   native-contract:
     strategy:
       fail-fast: false
@@ -119,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dsh: ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+        dsh: ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +161,8 @@ jobs:
           persist-credentials: false
       - name: Install isolated browser test dependencies
         run: npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@${{ matrix.dsh }} @deepseek-ai/dsh-app-boot@${{ matrix.dsh }}
+      - name: Check capture order with the matching Cordis runtime
+        run: node tests/approval-order.mjs .test-browser
       - name: Install test Chromium
         run: node .test-browser/node_modules/playwright/cli.js install --with-deps chromium
       - name: Check DSH installation, approval card, mobile layout and reconnect

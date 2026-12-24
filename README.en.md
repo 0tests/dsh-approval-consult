@@ -3,7 +3,8 @@
 [![ci](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml/badge.svg)](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-approval-consult.svg)](https://www.npmjs.com/package/dsh-approval-consult)
-[![Tested on DSH Web 0.3.0-rc.4](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.4-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md)
+[![Tested on DSH Web 0.4.0-alpha.1](https://img.shields.io/badge/DSH%20Web-0.4.0--alpha.1-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)
+[![Tested on DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)
 
 > **English** · [中文主 README](README.md)
 
@@ -12,7 +13,9 @@ While a tool call is waiting for your approval, it lets you **ask the executing 
 auto-review AI independently** — two isolated channels, free-form Q&A plus common preset
 questions, without leaving the approval card.
 
-**v1.5.2 has been tested on DSH Web 0.3.0-rc.4 and 0.3.0-rc.3.** It also supports rc.2, rc.1 and the [tested 0.2.x versions](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md). Existing settings carry over.
+**v1.6.0 has been tested on DSH Web 0.4.0-alpha.1 and 0.3.0-rc.5.** It retains [earlier 0.3 and 0.2 support](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md). Restart `dsh web` after upgrading. Existing settings carry over.
+
+DSH 0.4 lets you choose a separate auto-review model. Follow-ups go to the model that reviewed this call, which may use a different provider from the executor. If the original review request is missing, the panel shows the session's primary model before you request a fresh assessment.
 
 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) still uses `deepseek-flash`. The panel refreshes image support for each channel when the provider updates its model catalog.
 
@@ -55,17 +58,17 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 ## Install
 
-The plugin requires Node `>=20`. DSH 0.3.0-rc.4 requires Node `^24.22.3 || >=26.13.1`.
+The plugin requires Node `>=20`. Both DSH 0.4.0-alpha.1 and 0.3.0-rc.5 require Node `^24.22.3 || >=26.13.1`.
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.5.2
+dsh plugin --profile web add dsh-approval-consult@1.6.0
 ```
 
 Or install the release tarball:
 
-1. Download `dsh-approval-consult-1.5.2.tgz` from
-   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.2).
+1. Download `dsh-approval-consult-1.6.0.tgz` from
+   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.0).
 2. Open DSH Web → **Plugins** → **Add plugin** → **Install third-party plugin** and point it at the
    tarball's absolute path (or the download URL directly).
 3. Enable it and restart `dsh web` once.
@@ -115,7 +118,7 @@ browser fallbacks, data & privacy). Highlights:
 ```bash
 npm run check   # syntax
 npm test        # unit, security, lifecycle, compatibility, client races, locale and CSS
-# Node >=24.9, with a supported DSH checkout such as dsh-v0.3.0-rc.4
+# Node >=24.9, with a supported DSH checkout such as dsh-v0.4.0-alpha.1
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 
@@ -129,7 +132,7 @@ from the MIT-licensed DSH auto-review package and is automatically refreshed fro
 
 ## Status
 
-We tested the packaged plugin in clean DSH Web profiles on 0.3.0-rc.4 and 0.3.0-rc.3 with local
+We tested the packaged plugin in clean DSH Web profiles on 0.4.0-alpha.1 and 0.3.0-rc.5 with local
 model stubs. Both channels answered, the reviewer reply reached the main conversation on request,
 and rejecting the approval delivered the expected context on the next turn. Current DSH routes require
 an authenticated owner. Older Web servers continue to use `connection.requestRejection`.

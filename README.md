@@ -3,7 +3,8 @@
 [![ci](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml/badge.svg)](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-approval-consult.svg)](https://www.npmjs.com/package/dsh-approval-consult)
-[![已验证支持 DSH Web 0.3.0-rc.4](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.4-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md)
+[![已验证支持 DSH Web 0.4.0-alpha.1](https://img.shields.io/badge/DSH%20Web-0.4.0--alpha.1-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)
+[![已验证支持 DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)
 
 > [English](README.en.md) · 中文
 >
@@ -11,7 +12,9 @@
 
 这是一个本地 DSH 插件（宿主 Cordis 插件 + Web 面板 + 可选 DSH Go 原生面板），无构建步骤、无第三方运行时依赖。
 
-**v1.5.2 已验证支持 DSH Web 0.3.0-rc.4 和 0.3.0-rc.3**，继续兼容 rc.2、rc.1 和[已验证的 0.2.x 版本](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md)。已有用户无需更改配置。
+**v1.6.0 已验证支持 DSH Web 0.4.0-alpha.1 和 0.3.0-rc.5**，保留[此前支持的 0.3 和 0.2 版本](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)。已有用户升级后重启 `dsh web` 即可，无需改配置。
+
+如果你在 0.4 中为自动审查单独选了模型，咨询台会把追问发给本次实际参与审查的模型。两侧可以使用不同的服务商。没有捕获到原审查请求时，面板会在重新评估前显示将要使用的会话主模型。
 
 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 继续使用 `deepseek-flash`。宿主刷新模型列表后，咨询台会重新确认执行和审查通道的图片输入能力。
 
@@ -44,23 +47,23 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 
 ## 安装
 
-插件本身要求 Node.js ≥ 20。运行 DSH 0.3.0-rc.4 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
+插件本身要求 Node.js ≥ 20。运行 DSH 0.4.0-alpha.1 或 0.3.0-rc.5 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
 
 ### 方式 A：npm
 
 将 [npm 包](https://www.npmjs.com/package/dsh-approval-consult) 安装到 Web 使用的 profile，随后重启 `dsh web`。
 
 ```sh
-dsh plugin --profile web add dsh-approval-consult@1.5.2
+dsh plugin --profile web add dsh-approval-consult@1.6.0
 ```
 
 ### 方式 B：从 Release 安装（tarball）
 
-1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.5.2) 下载
-   `dsh-approval-consult-1.5.2.tgz`；
+1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.0) 下载
+   `dsh-approval-consult-1.6.0.tgz`；
 2. 打开 DSH Web → 左侧「插件」→「添加插件」→「安装第三方插件」，填这个 tarball 的绝对路径，
    或直接填下载链接
-   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.5.2/dsh-approval-consult-1.5.2.tgz`；
+   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.6.0/dsh-approval-consult-1.6.0.tgz`；
 3. 安装完成后点「立即启用」，重启一次 `dsh web` 更稳。
 
 ### 方式 C：本地目录（源码 / 开发）
@@ -244,7 +247,7 @@ dsh plugin --profile web add dsh-approval-consult@1.5.2
   `window.__ModuleLoader__` 客户端协议、同一批槽位），页面经 `dsh-app://app` 自定义协议反向代理到本地 host server。
   因此插件不需要改代码，**只需要装进桌面端使用的 `desktop` profile**（桌面端只启动该 profile）。
   安装方式与验证清单见 [`docs/DESKTOP.md`](docs/DESKTOP.md)。CLI / TUI 形态没有 UI，宿主插件本身无副作用。
-- **兼容性验证** 在 DSH Web `0.3.0-rc.4` 和 `0.3.0-rc.3` 的独立环境中安装插件包，用本地模拟模型验证了双通道咨询、图片能力刷新、转达、拒绝和下一轮上下文。其他版本见[兼容性说明](https://github.com/0tests/dsh-approval-consult/blob/v1.5.2/docs/COMPATIBILITY.md)。
+- **兼容性验证** 在 DSH Web `0.4.0-alpha.1` 和 `0.3.0-rc.5` 的独立环境中安装插件包，用本地模拟模型验证了双通道咨询、图片能力刷新、转达、拒绝和下一轮上下文。其他版本见[兼容性说明](https://github.com/0tests/dsh-approval-consult/blob/v1.6.0/docs/COMPATIBILITY.md)。
 - **倒计时集成**：检测到插件时才读取倒计时状态。全局取消会影响所有待审批项，需要用户确认并收到成功回执。
 - **与官方 `@deepseek-ai/dsh-experimental-auto-review` 的可选依赖**：未安装时只保留执行 AI 通道（见上文）；已安装时两条通道都可用，且审查侧优先复用官方审查请求。
 - **常用问题持久化**：用户编辑后写入 `<dataDir>/presets.json`（默认 `~/.dsh-approval-consult`；UTF-8、原子写入），优先于 `config.presets`；删掉该文件或点「恢复默认」即回到配置/内置默认。npm 安装升级不会覆盖用户配置，不写 profile patch。

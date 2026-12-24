@@ -1,5 +1,5 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.3.0-rc.4 @deepseek-ai/dsh-app-boot@0.3.0-rc.4
+// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-alpha.1 @deepseek-ai/dsh-app-boot@0.4.0-alpha.1
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
@@ -55,7 +55,8 @@ const server = createServer((req, res) => {
   if (disconnected) return send({ ok: false, error: 'disconnected' }, 'application/json', 503)
   if (path.endsWith('/context') && url.searchParams.get('callId') === 'call-2') {
     return send({ ok: true, consultKey: 'ac:B', pending: { ...pending, consultKey: 'ac:B', approvalId: 'two', callId: 'call-2', reason: '另一项审批' },
-      executor: { available: true }, features: { timeoutAvailable: false }, threads: { executor: [], reviewer: [] } })
+      executor: { available: true }, reviewer: { available: true, advisory: true, needsClassification: true, provider: 'local', model: 'test-model' },
+      features: { timeoutAvailable: false }, threads: { executor: [], reviewer: [] } })
   }
   if (path.endsWith('/context')) return send({ ok: true, pending, consultKey: 'ac:A', executor: { available: true }, reviewer: { available: true },
     features: { timeoutAvailable: false, attachments: { enabled: false } }, limits: { maxQuestionChars: 2000 },
@@ -139,6 +140,11 @@ try {
   await page.evaluate(() => window.__dshAppBack())
   await page.locator('[data-approval-consult-pill]').click()
   await page.locator('.ac-input:not([disabled])').waitFor()
+  await page.locator('.ac-root').getByText('审查 AI', { exact: true }).first().click({ timeout: 3000 })
+  const assessment = page.locator('.ac-advisory')
+  await assessment.waitFor({ timeout: 3000 })
+  assert.match(await assessment.innerText(), /主模型.*local · test-model/)
+  assert.deepEqual(await page.evaluate(() => window.decisions), [])
   await page.locator('.ac-decide-actions .ac-btn-primary').click()
   assert.deepEqual(await page.evaluate(() => window.decisions), [['approval:2', 'allowed-once']])
   assert.deepEqual(errors, [])
