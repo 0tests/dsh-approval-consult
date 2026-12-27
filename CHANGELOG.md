@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.6.1] - 2026-12-27
+
+- 支持 DSH Web [0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)、[alpha.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.3) 和 [alpha.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.2)。保留旧版安装范围和用户配置。
+- 修复子代理审批偶尔引用父会话说明的问题。恢复审批时，执行侧面板和追问都使用发起本次工具调用时的说明，即使之后有步骤复用了调用编号。
+- 增加长会话压缩、原生与 PTC 嵌套调用的回归。将 DSH Go v2.3.3 纳入桥接测试，覆盖两台设备各自选中审批并接收实时回答。[验收记录](docs/VERIFICATION.md)
+
 ## [1.6.0] - 2026-12-25
 
 - 支持 [DSH Web 0.4.0-alpha.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.1) 和 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。修复新版 Cordis 下审批卡出现时咨询台可能还没收到工具参数或审批请求的问题。

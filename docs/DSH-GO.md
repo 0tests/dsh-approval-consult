@@ -1,21 +1,21 @@
 # DSH Go 适配
 
-使用官方 DSH Go 本机引擎时，从聊天输入框「＋ → 审批咨询」、右侧栏「信息 → 审批咨询」或「对话详情 → 插件」进入同一个原生面板。已检查 Go v1.0.15、v1.2.0、v1.5.0 的原生协议。v1.5.0 尚未做真机验收。[Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/slots.md#L103-L129)
+安装后，从聊天输入框「＋ → 审批咨询」、右侧栏「信息 → 审批咨询」或「对话详情 → 插件」进入同一个原生面板。已检查 Go v1.0.15、v1.2.0、v1.5.0 和 v2.3.3 的原生协议。v2.3.3 已通过桥接与双设备订阅测试，尚未做真机验收。[Go 的插件入口](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/slots.md#L111-L129)
 
 ## 在审批卡旁咨询
 
 1. 看到待审批卡时，点聊天输入框「＋ → 审批咨询」。加号适用于可编辑、已连接的会话。若插件磁贴已满，从右侧栏「信息」打开。
 2. 加号传入当前会话。面板在确认只有一项待审批时预选；多项时按工具名、调用标识和参数摘要选择。支持卡内入口的宿主额外传入 `callId`，嵌套工具按内层调用定位。
 3. 选择执行 AI 或审查 AI，输入问题后发送。面板支持追问、重新评估、停止回答、翻页与复制。编辑页是当前设备的快照，可点「重读审批列表」核对最新状态；「实时回答」单独订阅同一会话的进展。收起面板后，在原审批卡点「允许一次」或「拒绝」。
+4. 已结束的记录可只读回看。咨询全文保存在引擎内存；重启进程或记录过期后，仅能从会话日志恢复仍可识别的审批材料。
 
 DSH 0.4 可以为自动审查指定不同的模型。审批详情会显示审查侧的服务商与模型。未捕获到原审查请求时，重新评估使用详情中标明的主模型。
-4. 已结束的记录可只读回看。咨询全文保存在引擎内存；重启进程或记录过期后，仅能从会话日志恢复仍可识别的审批材料。
 
 审批选择与阅读位置保存在当前设备。每次提问都按宿主提供的会话、选中的咨询记录及审批状态校验。打开或刷新面板只读取数据，产生模型调用需要显式提问或重评。原生面板使用 Go 的多行输入控件；单个问题上限为 600 个 Unicode 标量，同时遵守宿主字符限制和 Go 的动作大小限制。图片、预设编辑、双问和转达可在完整 DSH Web 面板使用。
 
-## 安装到手机本机引擎
+## 安装到 Android 本机引擎
 
-在 DSH Go 的社区目录中搜索 `dsh-approval-consult`。使用 DSH 0.4.0-alpha.1 或 0.3.0-rc.5 引擎时，建议安装 v1.6.0。如果目录尚未收录或更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.0) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.5.0/docs/plugins/market.md)
+在 DSH Go 的社区目录中搜索 `dsh-approval-consult`。使用 DSH 0.4.0-rc.1 或 0.3.0-rc.5 引擎时，建议安装 v1.6.1。如果目录尚未收录或更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.1) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/market.md)
 
 手动安装时，解压 `.tgz`，把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境。在 Go 的本机终端运行以下命令，并将路径替换为实际目录。
 
@@ -23,9 +23,11 @@ DSH 0.4 可以为自动审查指定不同的模型。审批详情会显示审查
 dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-approval-consult
 ```
 
-本地目录是链接安装，升级时更新同一目录。在当前回复或审批结束后，到「引擎」页重启一次，再进入聊天。插件代码和入口已经包含在上述目录里，无须重新下载或安装 App。[上游安装指南](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L13-L33)
+本地目录是链接安装，升级时更新同一目录。在当前回复或审批结束后，到「引擎」页重启一次，再进入聊天。插件代码和入口已经包含在上述目录里，无须重新下载或安装 App。[上游安装指南](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/hosts.md#L14-L40)
 
-官方 App 的批准／拒绝按钮由 Flutter 绘制。卡内加入第三个按钮需要宿主支持；插件使用宿主已有的加号入口。手机本机运行时自带桥接。SSH／中转的原生能力取决于上游支持；能打开完整 DSH Web 的连接可使用 Web 咨询胶囊。[审批卡渲染](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/app/lib/ui/chat/widgets/approval_card.dart#L126-L179) · [主机支持表](https://github.com/ccch1mneyyy/dsh-Go/blob/v1.2.0/docs/plugins/hosts.md#L3-L9)
+官方 App 的批准／拒绝按钮由 Flutter 绘制，咨询沿用加号入口。[审批卡渲染](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/app/lib/ui/chat/widgets/approval_card.dart)
+
+按 [Go v2.3.3 主机支持表](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/hosts.md#L3-L10)，HarmonyOS 本机引擎不支持安装或更新第三方插件。使用 SSH 时，远端需要兼容的桥接，隧道需能转发 HTTP 路由与实时回答所需的 WebSocket。中转主机不提供原生面板。
 
 ## Web 手机端
 
@@ -45,7 +47,7 @@ npm run test:go -- /path/to/dsh-Go
 node /path/to/dsh-Go/sdk/plugin-kit/bin/check.mjs . --load
 
 # 可选：隔离安装浏览器测试依赖，不加入插件运行时依赖
-npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-alpha.1 @deepseek-ai/dsh-app-boot@0.4.0-alpha.1
+npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-rc.1 @deepseek-ai/dsh-app-boot@0.4.0-rc.1
 node tests/approval-order.mjs .test-browser
 node .test-browser/node_modules/playwright/cli.js install chromium
 npm run test:browser -- .test-browser /path/to/dsh-Go .browser-results

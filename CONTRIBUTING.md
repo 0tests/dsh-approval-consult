@@ -7,8 +7,8 @@
 
 ## 环境
 
-- 插件测试使用 Node.js ≥ 20。DSH 0.3.0-rc.5 和 0.4.0-alpha.1 宿主要求 `^24.22.3 || >=26.13.1`。CI 跑 Node 20/24 × Ubuntu/Windows。
-- 适配目标为 DSH `0.3.0-rc.5` 和 `0.4.0-alpha.1`，保留旧版 0.2.x 和 0.3.x 接口。用 `npm run test:upstream -- <DSH 源码目录>` 在 Node 24 下重放审查请求。参考[兼容性矩阵](docs/COMPATIBILITY.md)。
+- 插件测试使用 Node.js ≥ 20。DSH 0.3.0-rc.5 和 0.4.0-rc.1 宿主要求 `^24.22.3 || >=26.13.1`。CI 跑 Node 20/24 × Ubuntu/Windows。
+- 适配目标为 DSH `0.3.0-rc.5` 和 `0.4.0-rc.1`，保留旧版 0.2.x 和 0.3.x 接口。用 `npm run test:upstream -- <DSH 源码目录>` 在 Node 24 下重放审查请求。参考[兼容性矩阵](docs/COMPATIBILITY.md)。
 - 可选：`@deepseek-ai/dsh-experimental-auto-review`（审查 AI 通道）、`dsh-approval-timeout`（倒计时联动）。
   两者都**不是必需**：缺任何一个插件时对应 UI 会整体隐藏，这是必须保持的兼容性约定。
 
@@ -49,8 +49,8 @@
 ```bash
 npm test        # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check   # node --check lib/{index,impl,client}.js
-npm run test:upstream -- /path/to/deepseek-harness # 例如 dsh-v0.4.0-alpha.1，Node >=24.9
-npm run test:go -- /path/to/dsh-Go # Go v1.0.15 固定源码，SDK + Back 脚本
+npm run test:upstream -- /path/to/deepseek-harness # 例如 dsh-v0.4.0-rc.1，Node >=24.9
+npm run test:go -- /path/to/dsh-Go # 例如 v2.3.3，SDK、原生桥接和 Back 脚本
 ```
 
 提交前请让两者全绿。改到 UI 行为时，建议在 1440×900 与 390×844 两个视口各点一遍

@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-25 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-27 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | v1.6.0 使用打包插件和本地模拟模型验证 `0.4.0-alpha.1` 和 `0.3.0-rc.5`，回归 `0.3.0-rc.4`、`0.2.2-rc.5` | `0.3.0-rc.3` 至 `0.3.0-rc.1`、`0.2.2-rc.1` 和 `0.2.1-rc.2` 有历史验收记录。源码回放见第 1.5 至 1.7 节 |
-| DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0` 原生协议 | 检查原生面板与聊天加号入口。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | DSH 0.4.0-alpha.1 和 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| DSH Web | v1.6.1 使用打包插件和本地模拟模型验证 `0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` | 旧版 `0.3` 和 `0.2` 的宿主测试见[历史验收记录](VERIFICATION.md)。源码回放见下文 |
+| DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0`、`v2.3.3` 原生协议 | 检查原生面板、聊天加号入口和双设备订阅。真机系统键盘另行验收 |
+| Node | 插件自身 `>=20.0.0` | 上述四个 DSH 0.4 版本与 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -71,6 +71,13 @@
 - 0.4 支持[单独设置自动审查模型](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-alpha.1/docs/upgrade-guide/v0.4.0-alpha.1/auxiliary-models/guide.zh.md)。追问复用已匹配请求的服务商、模型和思考强度。重新评估读取会话的当前工作目录，不改动工作区选择。
 - CI 回放 [rc.5](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261) 和 [alpha.1](https://github.com/deepseek-ai/deepseek-harness/commit/e018ed8b99eca2bef24dcd5299146e4e9ab002c4) 的原生和嵌套工具请求。浏览器测试覆盖 0.3.0-rc.2 至 rc.5 和 0.4.0-alpha.1，并用各自的 Cordis 验证审批顺序。
 
+## 1.8 DSH 0.4.0-alpha.2、alpha.3 和 rc.1
+
+- v1.6.1 将 `engines.dsh` 与 `dsh.compatibility.dsh` 的 0.4 范围更新为 `>=0.4.0-alpha.1 <=0.4.0-rc.1`，保留 0.2 和 0.3 的安装范围。CI 按官方 [alpha.2](https://github.com/deepseek-ai/deepseek-harness/commit/22f5e5ba5fe4990824a6d5101e75d752763d9ac0)、[alpha.3](https://github.com/deepseek-ai/deepseek-harness/commit/aea4633933c8dbe57e6f1dec92d368e28f117ce4) 和 [rc.1](https://github.com/deepseek-ai/deepseek-harness/commit/a27af8b2726eccfcbdbffc1c79b5100248bb81bc) 的源码回放原生及 PTC 嵌套调用，核对审查消息与策略。
+- 自 alpha.2 起，[子代理可以继承父会话本轮已完成的步骤](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-rc.1/docs/upgrade-guide/v0.4.0-alpha.2/subagent-fork-step/guide.zh.md)。执行侧保留宿主传入的主请求前缀。面板和追问中单列的说明只取当前会话、当前步骤中请求根调用的那条消息。没有匹配文本就省略。
+- 长会话压缩时，带有 `purpose: 'compaction'` 的摘要请求不会替换执行侧的主请求。恢复待审批记录时按审批日志定位步骤，防止后续步骤复用调用编号后串用说明。
+- [DSH Go v2.3.3](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) 的桥接在订阅和推送时检查插件是否仍已加载。测试通过加载器提供实际插件入口，使用原生服务注册两个面板，验证选择和阅读位置独立、回答可同步。
+
 ## 2. DSH 扩展面（必需）
 
 Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面板，无桥接时不注册；详情、安装和本阶段限制见 [DSH Go](DSH-GO.md)。
@@ -126,7 +133,7 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 ```bash
 npm test          # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check     # 语法检查
-# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-alpha.1
+# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-rc.1
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 

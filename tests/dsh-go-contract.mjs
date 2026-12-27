@@ -64,17 +64,21 @@ test('stock + menu and session actions open the consultation sheet; old hosts re
 })
 
 test('production bridge isolates device patches, while live tokens still reach two subscribed clients', async (t) => {
-  const core = new NativeCore({}, { feedLingerMs: 100 }, 'test')
+  // Go revalidates the loaded plugin and manifest when opening and emitting a feed.
+  const pluginEntry = { options: { name: resolve(dir, 'lib/index.js') }, fiber: { uid: 1 } }
+  const loader = { entries: () => [pluginEntry] }
+  const core = new NativeCore({ get: (name) => name === 'loader' ? loader : undefined }, { feedLingerMs: 100 }, 'test')
   t.after(() => core.dispose())
   const pkg = 'dsh-approval-consult', scope = normalizeScope({ sessionId: 'A' })
-  const defs = new Map()
-  const service = { panel(id, def) { defs.set(id, { def }); return () => defs.delete(id) } }
-  core.regs.set(pkg, { panels: defs })
+  const ctx = { fiber: { entry: pluginEntry }, effect: (setup) => setup() }
+  const service = Object.assign(Object.create(core.service), { ctx })
   const h = host(t, {}, { native: { registerDshGo }, services: { dshGo: service } })
   h.main(); const a = h.pending('first'), b = h.pending('second')
-  const consult = defs.get('consult').def
+  assert.equal(core.stateOf(core.plugin(pkg)), 'ok')
+  const consult = core.registration(pkg, 'panels', 'consult').def
   const editorFeed = core.feed(pkg, 'consult', 'panel', scope, 'zh')
   const liveFeed = core.feed(pkg, 'consult-live', 'panel', scope, 'zh')
+  assert.ok(editorFeed && liveFeed, 'the registered plugin must open both panel feeds')
   const clients = [{}, {}]
   const wait = (ms) => new Promise((done) => setTimeout(done, ms))
   for (const [index, client] of clients.entries()) {
