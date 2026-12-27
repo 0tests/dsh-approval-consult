@@ -33,6 +33,7 @@ dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-approval-consult
 
 - 同时读取 `VisualViewport` 和 Go 的 `window.__dshAppKeyboard`，取遮挡区域的并集，避免重复扣除键盘高度。观察 Go 的键盘／安全区样式节点，覆盖 WebView 不缩高和旋转场景；缩放视口不误判为键盘。
 - 短视口保留提问对象、输入、发送／停止和关闭；键盘收起、空间恢复后显示完整内容。主要触摸按钮至少 44px。手机横屏和粗指针设备的 Enter 始终换行；IME 组合输入不发送。
+- Go 在[页面加载前注册侧栏通道，加载完成后注入返回脚本](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/app/lib/ui/web/web_view_page.dart#L704-L744)。咨询台检测到任一标记就保留固定入口，避免首次加载时出现桌面的定位提示。
 - Go 先 blur 输入框再向 body 派发 Escape 时，只在咨询面板为最后一个可见模态层时处理。监听仅在面板挂载期间有效，不接管其他审批或菜单的返回键。
 - 离线／退到后台暂停读取；联网、回到前台或页面恢复时先取完整 context，再按 UTF-16 文本游标续读。草稿和待发图片仍留在当前页面。
 - 网络错误和 502/503/504 采用 0.5–5 秒退避重试只读请求；GET 超时 15 秒。业务错误直接展示。旧面板或停止后的成功／失败响应都不能写回。
