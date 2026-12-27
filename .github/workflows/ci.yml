@@ -112,6 +112,45 @@ jobs:
         if: matrix.node == '24'
         run: npm run test:upstream -- .upstream-dsh-040-alpha1
 
+      - name: Read DSH 0.4.0-alpha.2 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: 22f5e5ba5fe4990824a6d5101e75d752763d9ac0
+          path: .upstream-dsh-040-alpha2
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.4.0-alpha.2 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-040-alpha2
+
+      - name: Read DSH 0.4.0-alpha.3 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: aea4633933c8dbe57e6f1dec92d368e28f117ce4
+          path: .upstream-dsh-040-alpha3
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.4.0-alpha.3 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-040-alpha3
+
+      - name: Read DSH 0.4.0-rc.1 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: a27af8b2726eccfcbdbffc1c79b5100248bb81bc
+          path: .upstream-dsh-040-rc1
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.4.0-rc.1 review request construction
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-040-rc1
+
   native-contract:
     strategy:
       fail-fast: false
@@ -121,6 +160,7 @@ jobs:
           - a9877420ab9aee121134faf01b6a92a39ce0b05b # v1.0.15
           - c1a84e3f833ad59ff07a5027994dae3935907a2d # v1.2.0
           - f1e83213f41564decb1d544be84cc0ffd20db632 # v1.5.0
+          - da15c4d81b3c56b58c070838898fcb7a3df33d73 # v2.3.3
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -145,7 +185,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dsh: ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
+        dsh:
+          - '0.3.0-rc.2'
+          - '0.3.0-rc.3'
+          - '0.3.0-rc.4'
+          - '0.3.0-rc.5'
+          - '0.4.0-alpha.1'
+          - '0.4.0-alpha.2'
+          - '0.4.0-alpha.3'
+          - '0.4.0-rc.1'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

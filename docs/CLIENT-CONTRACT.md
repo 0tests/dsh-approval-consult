@@ -62,7 +62,7 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
     "available": true, "provider": "opencode-go", "model": "deepseek-v4.1-flash",
     "messageCount": 42, "toolCount": 18, "capturedAt": 1763,
     "argumentsPreview": "{\n  \"command\": \"...\"\n}",   // 待执行参数（截断）
-    "toolDescription": "..." , "assistantNote": "上一步 assistant 文本（截断）"
+    "toolDescription": "...", "assistantNote": "请求本次工具调用时的说明（截断）"
   },
   "reviewer": {
     // 情况 1：捕获到官方审查请求
@@ -98,6 +98,8 @@ UI 负责第 3 节的状态机与第 4 节的视觉/交互。改动接口时同�
                 "timeoutAvailable": true }
 }
 ```
+
+v1.6.1 起，`executor.assistantNote` 只取当前会话中发起本次根调用的 assistant 消息正文。PTC 内层调用沿用同一步的根调用。没有匹配正文时返回空字符串，客户端应隐藏说明区。
 
 **能力开关（2026-10-31 新增，缺插件适配）**：
 

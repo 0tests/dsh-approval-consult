@@ -1,5 +1,5 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-alpha.1 @deepseek-ai/dsh-app-boot@0.4.0-alpha.1
+// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-rc.1 @deepseek-ai/dsh-app-boot@0.4.0-rc.1
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
@@ -47,7 +47,7 @@ const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   const path = url.pathname
   const send = (body, type = 'application/json', code = 200) => { res.writeHead(code, { 'content-type': type }); res.end(type === 'application/json' ? JSON.stringify(body) : body) }
-  if (path === '/') return send(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:Arial}#root{min-height:100vh}</style><div id="root"></div><script src="/react.js"></script><script>${bootstrap}</script><script src="/client.js"></script><script src="/back.js"></script>`, 'text/html;charset=utf-8')
+  if (path === '/') return send(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:Arial}#root{min-height:100vh}</style><div id="root"></div><script src="/react.js"></script><script>${bootstrap}</script><script src="/client.js"></script>`, 'text/html;charset=utf-8')
   if (path === '/react.js') return send(react, 'text/javascript')
   if (path === '/client.js') return send(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'), 'text/javascript')
   if (path === '/back.js') return send(readFileSync(resolve(go, 'app/assets/web/dsh_web_back.js'), 'utf8'), 'text/javascript')
@@ -76,9 +76,15 @@ try {
   page.setDefaultTimeout(10000)
   page.on('pageerror', (error) => { errors.push(String(error)); console.error(error) })
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()) })
+  // Go registers this channel before navigation, then injects Back after page load.
+  await page.addInitScript(() => { window.DshAppSidebar = { postMessage() { throw Error('unexpected sidebar message') } } })
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  const pill = page.locator('[data-approval-consult-pill]')
+  await pill.waitFor()
+  assert.equal(await pill.getAttribute('data-movable'), null, 'Go keeps a fixed pill before the Back script loads')
   assert.equal(await page.locator('.ac-position-btn').count(), 0, 'Go keeps its existing entry')
-  await page.locator('[data-approval-consult-pill]').click()
+  await page.addScriptTag({ url: '/back.js' })
+  await pill.click()
   await page.locator('.ac-input:not([disabled])').waitFor()
   const setKeyboard = async (height) => {
     await page.evaluate((height) => {
@@ -110,9 +116,11 @@ try {
     assert.ok(geometry.root.left >= 0 && geometry.root.right <= width, `${name}: no horizontal overflow`)
   }
   await page.setViewportSize({ width: 393, height: 852 }); await setKeyboard(0)
+  await page.evaluate(() => { delete window.DshAppSidebar })
   assert.equal(await page.evaluate(() => window.__dshAppBack()), 'layer')
   await page.locator('.ac-root').waitFor({ state: 'detached' })
-  await page.locator('[data-approval-consult-pill]').click()
+  assert.equal(await pill.getAttribute('data-movable'), null, 'the Back script alone also identifies Go')
+  await pill.click()
   await page.locator('.ac-input:not([disabled])').fill('test')
   await page.locator('.ac-send').click()
   await page.waitForFunction(() => document.querySelector('.ac-turn'))

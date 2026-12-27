@@ -436,6 +436,83 @@ test('captured and advisory streams require one final text block and normal term
   }
 })
 
+test('a fork never presents an inherited step as the child executor’s explanation', async t => {
+  const h = host(t)
+  const parent = { turn: 1, step: 1 }
+  const inherited = { role: 'assistant', content: [{ type: 'text', text: 'parent-only explanation' }] }
+  h.append('turn/start', { turn: 1 })
+  h.append('step/start', parent)
+  h.append('assistant/message', { ...parent, message: inherited }, true)
+  h.append('step/end', parent)
+  // DSH 0.4 can fork after a completed step, before the parent's first turn ends.
+  h.session.header = { origin: 'subagent', parentSession: 'parent' }
+  h.session.inheritedEventCount = h.events.length
+  h.session.isOwnSeq = seq => seq >= h.session.inheritedEventCount
+  h.append('subagent/descriptor', {})
+  const messages = [{ role: 'system', content: 'system' }, inherited, user('child task')]
+  h.main({ messages })
+  h.pending('child-call')
+  const { body } = await h.request('/context?sessionId=A&callId=child-call')
+  assert.equal(body.executor.assistantNote, '')
+  let sent
+  h.ctx.llm.stream = async function* (options) {
+    sent = options
+    yield { type: 'text-delta', text: 'child answer' }
+  }
+  assert.equal((await h.request('/ask', {
+    sessionId: 'A', consultKey: body.consultKey, target: 'executor', question: 'Why?',
+  })).status, 200)
+  await turn()
+  assert.deepEqual(sent.messages.slice(0, messages.length), messages)
+  assert.doesNotMatch(JSON.stringify(sent.messages.at(-1)), /parent-only explanation/)
+})
+
+test('live notes stay with the matching call and ignore later assistant messages', async t => {
+  const h = host(t)
+  h.main()
+  await h.pending('first', undefined, false, () => {
+    const message = h.events.find(event => event.type === 'assistant/message').data.message
+    message.content.unshift({ type: 'text', text: 'original explanation' })
+  })
+  h.append('assistant/message', { message: { content: [{ type: 'text', text: 'later text' }] } }, true)
+  const { body } = await h.request('/context?sessionId=A&callId=first')
+  assert.equal(body.executor.assistantNote, 'original explanation')
+})
+
+for (const ptc of [false, true]) {
+  test(`restoring a ${ptc ? 'PTC' : 'native'} approval keeps its original explanation across ID reuse`, async t => {
+    const h = host(t)
+    const main = h.main({ reasoningEffort: 'high' })
+    // The new summarizer can replay a system prefix and tools at the same effort.
+    await h.capture({ ...main, purpose: 'compaction', messages: [...main.messages, user('summary instruction')] }, [])
+    const callId = ptc ? 'inner' : 'root'
+    const name = ptc ? 'run_code' : 'shell'
+    for (const step of [1, 2]) {
+      const position = { turn: 1, step }
+      const args = { command: 'git status' }
+      const root = { type: 'tool-call', id: 'root', name, arguments: JSON.stringify(ptc ? { label: 'PTC' } : args) }
+      h.append('step/start', position)
+      h.append('assistant/message', { ...position, message: { content: [{ type: 'text', text: 'note ' + step }, root] } }, true)
+      h.append('tool/call', { ...position, callId: root.id, name, arguments: root.arguments })
+      if (ptc) h.append('tool/ptc-dispatch-start', { subCallId: callId, rootCallId: 'root', parentCallId: 'root', name: 'shell', arguments: args })
+      h.append('approval/asked', { id: 'approval-' + step, callId, toolName: 'shell' })
+    }
+    const { body } = await h.request('/context?sessionId=A&approvalId=approval-1')
+    assert.equal(body.executor.assistantNote, 'note 1')
+    let sent
+    h.ctx.llm.stream = async function* (options) {
+      sent = options
+      yield { type: 'text-delta', text: 'answer' }
+    }
+    assert.equal((await h.request('/ask', { sessionId: 'A', consultKey: body.consultKey, target: 'executor', question: 'Why?' })).status, 200)
+    await turn()
+    assert.equal(sent.reasoningEffort, main.reasoningEffort)
+    assert.deepEqual(sent.messages.slice(0, -1), main.messages)
+    assert.match(JSON.stringify(sent.messages.at(-1)), /note 1/)
+    assert.doesNotMatch(JSON.stringify(sent.messages.at(-1)), /note 2/)
+  })
+}
+
 test('reconstructing an older approval never borrows a reused call ID or a later header or surface', async t => {
   const h = host(t)
   const first = h.pending('repeat', { step: 'original' })
