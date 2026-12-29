@@ -78,12 +78,16 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()) })
   // Go registers this channel before navigation, then injects Back after page load.
   await page.addInitScript(() => { window.DshAppSidebar = { postMessage() { throw Error('unexpected sidebar message') } } })
+  const start = Date.now()
+  await page.clock.install({ time: start })
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
   const pill = page.locator('[data-approval-consult-pill]')
   await pill.waitFor()
   assert.equal(await pill.getAttribute('data-movable'), null, 'Go keeps a fixed pill before the Back script loads')
   assert.equal(await page.locator('.ac-position-btn').count(), 0, 'Go keeps its existing entry')
   await page.addScriptTag({ url: '/back.js' })
+  // Let the user start typing before the panel's delayed initial focus runs.
+  await page.clock.pauseAt(start + 60_000)
   await pill.click()
   await page.locator('.ac-input:not([disabled])').waitFor()
   const setKeyboard = async (height) => {
@@ -98,7 +102,10 @@ try {
     await page.waitForTimeout(100)
   }
   await page.locator('.ac-input').fill('中文输入')
-  await page.locator('.ac-input').press('Enter')
+  await page.clock.runFor(100)
+  await page.clock.resume()
+  assert.ok(await page.locator('.ac-input').evaluate(el => el === document.activeElement), 'opening the panel must not steal input focus')
+  await page.keyboard.press('Enter')
   assert.equal(asks, 0)
   assert.match(await page.locator('.ac-input').inputValue(), /\n/)
   for (const [name, width, height, keyboard] of [['portrait', 393, 852, 330], ['landscape', 852, 393, 200]]) {
@@ -121,6 +128,7 @@ try {
   await page.locator('.ac-root').waitFor({ state: 'detached' })
   assert.equal(await pill.getAttribute('data-movable'), null, 'the Back script alone also identifies Go')
   await pill.click()
+  await page.locator('.ac-sheet:focus').waitFor()
   await page.locator('.ac-input:not([disabled])').fill('test')
   await page.locator('.ac-send').click()
   await page.waitForFunction(() => document.querySelector('.ac-turn'))
