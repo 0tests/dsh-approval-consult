@@ -16,6 +16,7 @@
   prompt cache 命中与今天纯文本完全一致。
 - **能力探测**用 `ctx.llm.resolveModelInfo(provider, model).inputModalities`（缺省/异常一律视为不支持）；
   不支持时**整块 UI 不渲染**（与「缺 auto-review 插件就隐藏审查 tab」同一条约定：一个字都不提示）。
+- 服务商或模型在检查期间发生变化时，`/context` 重新查询图片能力，`/ask` 对本次带图提问返回 `409 model-changed`。已开始的咨询如需纠正仅含工具调用的回答，重试时保留原服务商、模型、图片和消息前缀。
 - 本机当前路由 `opencode-go / deepseek-v4.1-flash` 的目录条目是 `input: ["text","image"]`，**本机可用**；
   切到 `glm-5.2` / `hy3` / `deepseek-v4-pro`（`["text"]`）时该功能自动消失。
 - 工作量：**S ≈ 1.5–2 人日**（执行侧图文可用）；**M +1–2 天**（审查侧可选附图、历史缩略图、预算预检与错误语义）；

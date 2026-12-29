@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.6.2] - 2026-12-29
+
+- 支持 DSH Web [0.4.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2)。保留旧版安装范围和已有配置。升级后请重启 `dsh web`。
+- Windows 侧栏折叠或展开时，悬浮入口和菜单会避开宿主的侧栏、新会话和菜单按钮。展开后可恢复原来的停靠位置。
+- 检查图片能力期间切换模型或服务商，咨询台会保留草稿并提示重新确认。收到仅含工具调用的回答后，自动重试继续使用原模型和上下文。
+- 用本地模拟模型验证了写文件审批、两侧咨询、回合末尾的咨询记录和分支入口。[验收记录](docs/VERIFICATION.md)
+
 ## [1.6.1] - 2026-12-27
 
 - 支持 DSH Web [0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)、[alpha.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.3) 和 [alpha.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-alpha.2)。保留旧版安装范围和用户配置。

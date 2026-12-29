@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-27 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-29 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | v1.6.1 使用打包插件和本地模拟模型验证 `0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` | 旧版 `0.3` 和 `0.2` 的宿主测试见[历史验收记录](VERIFICATION.md)。源码回放见下文 |
+| DSH Web | v1.6.2 使用打包插件和本地模拟模型验证 `0.4.0-rc.2`、`0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` | 旧版 `0.3` 和 `0.2` 的宿主测试见[历史验收记录](VERIFICATION.md)。源码回放见下文 |
 | DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0`、`v2.3.3` 原生协议 | 检查原生面板、聊天加号入口和双设备订阅。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | 上述四个 DSH 0.4 版本与 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| Node | 插件自身 `>=20.0.0` | 上述五个 DSH 0.4 版本与 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -78,6 +78,13 @@
 - 长会话压缩时，带有 `purpose: 'compaction'` 的摘要请求不会替换执行侧的主请求。恢复待审批记录时按审批日志定位步骤，防止后续步骤复用调用编号后串用说明。
 - [DSH Go v2.3.3](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) 的桥接在订阅和推送时检查插件是否仍已加载。测试通过加载器提供实际插件入口，使用原生服务注册两个面板，验证选择和阅读位置独立、回答可同步。
 
+## 1.9 DSH 0.4.0-rc.2
+
+- v1.6.2 在 `engines.dsh`、`dsh.compatibility.dsh` 和版本清单中加入 [rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2)。0.4 范围为 `>=0.4.0-alpha.1 <=0.4.0-rc.2`。CI 固定[官方提交](https://github.com/deepseek-ai/deepseek-harness/commit/29eacede0b60be1d4943f53ab40854d55a207ffd)，回放原生和 PTC 嵌套工具审查。
+- Windows 折叠侧栏时，宿主会给新会话按钮留出位置。悬浮入口和弹出菜单按 `[data-windows-menu]` 的实际边界避让。回合结束后，咨询记录仍通过 `conversation.chat.turnTail` 显示，可与宿主分支按钮并用。
+- [新文本文件权限](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-rc.2/docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.zh.md)由宿主管理。插件沿用宿主审批接口，拒绝写入后不会代为创建文件。
+- 图片能力按服务商和模型查询。发送前发现目标变化时，面板提示用户确认。已开始的咨询遇到仅含工具调用的回答时，纠正请求沿用原模型和消息前缀。验证使用本地模拟响应。
+
 ## 2. DSH 扩展面（必需）
 
 Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面板，无桥接时不注册；详情、安装和本阶段限制见 [DSH Go](DSH-GO.md)。
@@ -133,7 +140,7 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 ```bash
 npm test          # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check     # 语法检查
-# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-rc.1
+# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-rc.2
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 

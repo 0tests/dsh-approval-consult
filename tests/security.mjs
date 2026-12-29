@@ -67,6 +67,7 @@ const check = (label) => {
     httpError,
     attachmentStore: {},
     resolveAttachments: () => [{ ref: { bytes: 1 } }],
+    attachmentRoute: fn('attachmentRoute', { state }),
     attachmentCapabilities: async () => ({ executor: true }),
     attachmentMeta: () => ({}),
     nextSeq: () => ++seq,

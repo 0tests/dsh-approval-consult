@@ -221,6 +221,41 @@ export async function testDesktopPosition(browser, base, require, output) {
         target: el.contains(document.elementFromPoint(r.x + 8, r.y + 8)) }
     })
     assert.deepEqual(titlebarHit, { region: 'no-drag', drag: 'drag', target: true })
+    // Windows rc.2 moves the caption menu to make room for New Session.
+    // Only its position changes, so a ResizeObserver alone will miss this.
+    const captionStyle = await page.addStyleTag({ content: `
+      [data-windows-menu]{position:fixed;top:0;left:48px;height:42px;width:240px}
+      html[data-windows-sidebar-collapsed] [data-windows-menu]{left:84px}
+    ` })
+    await page.evaluate(() => {
+      const bar = document.createElement('div')
+      bar.dataset.windowsMenu = ''
+      document.body.append(bar)
+    })
+    const caption = page.locator('[data-windows-menu]')
+    const clearCaption = async () => {
+      const bar = await box(caption), pill = await box(wrap)
+      assert.ok(pill.x >= bar.x + bar.width || pill.y >= bar.y + bar.height, 'caption menu and left controls remain usable')
+    }
+    await edit()
+    await dragTo(305, 6)
+    await button('完成').click()
+    await settle()
+    const preferred = await box(wrap)
+    assert.ok(preferred.x > 288 && preferred.x < 324 && preferred.y < 10)
+    await page.evaluate(() => document.documentElement.toggleAttribute('data-windows-sidebar-collapsed', true))
+    await settle()
+    await clearCaption()
+    await page.evaluate(() => document.documentElement.removeAttribute('data-windows-sidebar-collapsed'))
+    await settle()
+    assert.deepEqual(await box(wrap), preferred, 'expanding the sidebar restores the preferred position')
+    await edit()
+    await dragTo(8, 6)
+    await button('完成').click()
+    await settle()
+    await clearCaption()
+    await caption.evaluate(el => el.remove())
+    await captionStyle.evaluate(el => el.remove())
     await handle.click()
     await page.locator('.ac-input:enabled').waitFor()
     assert.deepEqual(await page.evaluate(() => window.decisions), [], 'opening consultation leaves approval pending')
