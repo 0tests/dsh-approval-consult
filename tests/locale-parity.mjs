@@ -6,6 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { client } from './helpers/client.mjs'
 
 const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
 
@@ -56,5 +57,16 @@ const emptyValues = [...zhKeys, ...enKeys].filter((key) => {
 assert.deepEqual(missingInEn, [], `EN 缺少 key: ${missingInEn.join(', ')}`)
 assert.deepEqual(extraInEn, [], `EN 多出 key: ${extraInEn.join(', ')}`)
 assert.deepEqual(emptyValues, [], `空文案: ${emptyValues.join(', ')}`)
+
+// Two answers about one tool call are still a single approval.
+const { ctx } = client(['HistoryItem', 'fmt'], {
+  OUTCOME_KEYS: {}, formatDateTime: () => '',
+  h: (_tag, _props, ...children) => children.join(' '),
+})
+const item = { toolName: 'write', counts: { executor: 1, reviewer: 1 } }
+for (const [dict, total] of [[zh, '2 条问答'], [en, '2 Q&A']]) {
+  const card = ctx.HistoryItem({ t: key => dict[key], item })
+  assert.ok(card.includes(total), card)
+}
 
 console.log(`locale parity ok: ${zhKeys.length} keys in zh/en`)
