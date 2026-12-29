@@ -1,9 +1,9 @@
 {
   "name": "dsh-approval-consult",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "license": "MIT",
   "type": "module",
-  "description": "Approval consultation for DeepSeek Harness. Tested on DSH Web 0.4.0-rc.1, 0.4.0-alpha.3 and 0.3.0-rc.5. Ask the executor and reviewer separately before approving a tool call.",
+  "description": "Approval consultation for DeepSeek Harness. Tested on DSH Web 0.4.0-rc.2, 0.4.0-rc.1 and 0.3.0-rc.5. Ask the executor and reviewer separately before approving a tool call.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/0tests/dsh-approval-consult.git"
@@ -44,14 +44,14 @@
   },
   "engines": {
     "node": ">=20.0.0",
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.1"
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
     "compatibility": {
-      "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.1",
+      "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2",
       "dshReleases": {
         "0.2.1-rc.2": "compatible",
         "0.2.2-rc.1": "compatible",
@@ -68,7 +68,8 @@
         "0.4.0-alpha.1": "compatible",
         "0.4.0-alpha.2": "compatible",
         "0.4.0-alpha.3": "compatible",
-        "0.4.0-rc.1": "compatible"
+        "0.4.0-rc.1": "compatible",
+        "0.4.0-rc.2": "compatible"
       }
     },
     "client": {

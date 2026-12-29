@@ -341,6 +341,31 @@ test('reconstructed PTC approvals recover inner arguments without inventing a na
   assert.equal(record.advisorySnapshot, null, 'the absent PTC binding schema must not be guessed')
 })
 
+test('a tool-only retry keeps the original consultation model and prompt across a session switch', async (t) => {
+  const h = host(t)
+  const main = h.main({ model: 'fixture-vision', reasoningEffort: 'high' })
+  const { key } = h.pending()
+  const sent = []
+  h.ctx.llm.stream = async function* (options) {
+    sent.push(options)
+    if (sent.length === 1) {
+      h.main({ provider: 'other', model: 'fixture-new', reasoningEffort: 'low', messages: [{ role: 'system', content: 'new session prompt' }] })
+      yield { type: 'block-end', block: { type: 'tool-call', name: 'never-executed' } }
+    } else {
+      yield { type: 'text-delta', text: 'answer' }
+    }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+  const ask = await h.request('/ask', { sessionId: 'A', consultKey: key, question: 'why?' })
+  assert.equal(ask.status, 200)
+  await turn()
+  assert.equal(sent.length, 2)
+  assert.equal(sent[1].provider, main.provider)
+  assert.equal(sent[1].model, main.model)
+  assert.equal(sent[1].reasoningEffort, main.reasoningEffort)
+  assert.deepEqual(sent[1].messages.slice(0, -1), sent[0].messages)
+})
+
 test('block-end-only text is accepted without retry even when a tool block follows', async (t) => {
   const h = host(t), main = h.main(), record = h.pending()
   let calls = 0

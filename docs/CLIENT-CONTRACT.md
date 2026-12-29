@@ -148,6 +148,8 @@ v1.6.1 起，`executor.assistantNote` 只取当前会话中发起本次根调用
 错误码：`no-pending`、`approval-resolved`、`executor-context-missing`、`reviewer-context-missing`、
 `review-not-initialized`（先调用 `/review`）、`empty-question`、`question-too-long`、`too-many-jobs`。
 
+带图提问检查图片能力时，如果目标服务商或模型切换，`/ask` 返回 `409 model-changed`。执行模型无法接收图片时返回 `409 model-no-image-input`。该通道未创建任务。恢复未发送的草稿，保留待发图片并刷新 `/context`，由用户确认后再发。双问的另一通道独立处理。审批已经结束时优先处理 `approval-resolved`。
+
 ### GET `/poll?jobId=&cursor=&consultKey=`
 
 ```jsonc

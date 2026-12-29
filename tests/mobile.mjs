@@ -120,6 +120,32 @@ test('offline and background reads do not run and do not clear the draft', async
   }
 })
 
+test('a changed image destination refreshes capabilities without losing drafts or resending', async () => {
+  for (const [code, notice, nextDraft] of [
+    ['model-changed', 'errModelChanged', ''],
+    ['model-changed', 'errModelChanged', 'another question'],
+    ['model-no-image-input', 'errNoImageInput', ''],
+  ]) {
+    const notices = []
+    const h = client(['sendQuestion', 'loadContext', 'updateThread'], {
+      toast(key) { notices.push(key) },
+      readyAttachmentMeta: () => [{ id: 'att:1' }],
+    })
+    h.state.store.attachments = [{ id: 'att:1' }]
+    const pending = h.ctx.sendQuestion('executor')
+    assert.equal(h.state.store.draft, '')
+    h.state.store.draft = nextDraft
+    h.requests[0].reject(Object.assign(new Error('changed'), { code }))
+    assert.equal(await pending, false)
+    assert.equal(h.state.store.draft, nextDraft || 'why?')
+    assert.equal(h.state.store.attachments[0].id, 'att:1')
+    assert.equal(h.state.store.threads.executor.length, 0)
+    assert.deepEqual(notices, [notice])
+    assert.deepEqual(h.requests.map((r) => r.url), ['/dsh-approval-consult/ask', '/context'])
+    h.requests[1].resolve({ attachments: { executor: false } })
+  }
+})
+
 test('GET timeout aborts a hung fetch and removes its timer', async () => {
   let timeout, cleared = 0
   const h = client(['requestJson'], {

@@ -104,6 +104,90 @@ test('dropping an attachment while its model capabilities are resolving cancels 
   assert.equal(h.state.stats.asks, 0)
 })
 
+test('a model switch during image preflight never forwards the question to a different model', async (t) => {
+  const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })
+  const original = h.main({ model: 'fixture-vision' })
+  const { key } = h.pending()
+  const id = (await upload(h, key)).body.attachment.id
+  const started = deferred(), release = deferred(), sent = []
+  h.ctx.llm.resolveModelInfo = async (_, model) => {
+    if (model !== original.model) return { inputModalities: ['text'] }
+    started.resolve()
+    return release.promise
+  }
+  h.ctx.llm.stream = async function* (options) {
+    sent.push(options.model)
+    yield { type: 'text-delta', text: 'answer' }
+  }
+  const ask = h.request('/ask', { sessionId: 'A', consultKey: key, question: 'What is shown?', attachmentIds: [id] })
+  await started.promise
+  h.main({ model: 'fixture-text' })
+  release.resolve({ inputModalities: ['image'] })
+  const result = await ask
+  assert.deepEqual(sent, [])
+  assert.equal(result.status, 409)
+  assert.equal(result.body.code, 'model-changed')
+  const retry = await h.request('/ask', { sessionId: 'A', consultKey: key, question: 'Explain in text.' })
+  assert.equal(retry.status, 200)
+  assert.deepEqual(sent, ['fixture-text'])
+})
+
+test('an approval decided during a model switch ends the panel instead of suggesting a retry', async (t) => {
+  const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })
+  h.main()
+  const { key, callId } = h.pending()
+  const id = (await upload(h, key)).body.attachment.id
+  const started = deferred(), release = deferred()
+  h.ctx.llm.resolveModelInfo = async () => { started.resolve(); return release.promise }
+  const ask = h.request('/ask', { sessionId: 'A', consultKey: key, question: 'Explain.', attachmentIds: [id] })
+  await started.promise
+  h.append('approval/decided', { id: callId, outcome: 'rejected' })
+  h.main({ model: 'fixture-other' })
+  release.resolve({ inputModalities: ['image'] })
+  assert.equal((await ask).body.code, 'approval-resolved')
+  assert.equal(h.state.stats.asks, 0)
+})
+
+test('a catalog refresh between two model switches cannot lend image support to a text model', async (t) => {
+  const h = host(t, {}, { services: { attachments: { saveImage: async () => ({ bytes: 4 }) } } })
+  const main = h.main({ model: 'fixture-text' })
+  const { key } = h.pending()
+  const id = (await upload(h, key)).body.attachment.id
+  let checks = 0
+  h.ctx.llm.resolveModelInfo = async (provider, model) => {
+    if (++checks === 1) {
+      h.hooks.get('llm/models-updated').fn(provider)
+      h.main({ model: 'fixture-vision' })
+    } else {
+      h.main({ model: main.model })
+    }
+    return { inputModalities: model === 'fixture-vision' ? ['text', 'image'] : ['text'] }
+  }
+  const ask = await h.request('/ask', { sessionId: 'A', consultKey: key, question: 'Describe this.', attachmentIds: [id] })
+  assert.equal(ask.status, 409)
+  assert.equal(h.state.stats.asks, 0)
+})
+
+test('context reports the new provider and its own image capabilities after a switch', async (t) => {
+  const h = host(t, {}, { services: { attachments: {} } })
+  const main = h.main({ provider: 'fixture-a', model: 'unlisted' })
+  const { key } = h.pending()
+  const started = deferred(), release = deferred()
+  h.ctx.llm.resolveModelInfo = async provider => {
+    if (provider !== main.provider) return { inputModalities: ['text'] }
+    started.resolve()
+    return release.promise
+  }
+  const request = h.request('/context?sessionId=A&consultKey=' + encodeURIComponent(key))
+  await started.promise
+  h.main({ provider: 'fixture-b', model: main.model })
+  release.resolve({ inputModalities: ['text', 'image'] })
+  const { body } = await request
+  assert.equal(body.executor.provider, 'fixture-b')
+  assert.equal(body.executor.model, main.model)
+  assert.equal(body.features.attachments.executor, false)
+})
+
 test('a failed capability lookup is retried and keeps raw errors out of default diagnostics', async (t) => {
   const h = host(t, {}, { services: { attachments: {} } })
   h.main()
