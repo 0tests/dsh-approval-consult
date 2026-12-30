@@ -69,7 +69,7 @@ The plugin requires Node `>=20`. DSH 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5 re
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.7.0
+dsh plugin --profile web add dsh-approval-consult@latest
 ```
 
 Or install the release tarball:

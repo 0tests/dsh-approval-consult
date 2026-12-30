@@ -55,7 +55,7 @@ DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板�
 将 [npm 包](https://www.npmjs.com/package/dsh-approval-consult) 安装到 Web 使用的 profile，随后重启 `dsh web`。
 
 ```sh
-dsh plugin --profile web add dsh-approval-consult@1.7.0
+dsh plugin --profile web add dsh-approval-consult@latest
 ```
 
 ### 方式 B：从 Release 安装（tarball）
