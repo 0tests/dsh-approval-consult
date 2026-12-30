@@ -69,8 +69,11 @@ The plugin requires Node `>=20`. DSH 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5 re
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.7.0
+dsh plugin --profile web add dsh-approval-consult@latest
 ```
+
+pnpm 11 defaults to a [24-hour waiting period](https://pnpm.io/settings/dependency-resolution#minimumreleaseage), so `@latest` may temporarily select an older version.
+If DSH reports an incompatible version, retry once the new release is 24 hours old, or review the release notes and replace `@latest` with an exact version such as `@1.7.0`. pnpm may record an exception to the waiting period for that version.
 
 Or install the release tarball:
 
