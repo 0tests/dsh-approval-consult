@@ -87,6 +87,7 @@ try {
     await batch.locator('.ac-pill').click()
     const scope = batch.locator('.ac-response')
     await scope.waitFor()
+    await batch.screenshot({ path: resolve(output, verified ? 'response-approval.png' : 'response-unverified.png'), animations: 'disabled' })
     if (verified) {
       assert.match(await scope.innerText(), /整批.*2 项/)
       assert.match(await scope.innerText(), /run_code.*<img src=x> second/s)
