@@ -58,6 +58,9 @@ DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板�
 dsh plugin --profile web add dsh-approval-consult@latest
 ```
 
+pnpm 11 默认有 [24 小时的发布等待期](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)，因此 `@latest` 可能暂时选中旧版。
+如果 DSH 提示版本不兼容，可以等新版本发布满 24 小时后重试，或核对发布说明后将 `@latest` 换成指定版本（如 `@1.7.0`）。pnpm 可能会为该版本记录等待期例外。
+
 ### 方式 B：从 Release 安装（tarball）
 
 1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.7.0) 下载

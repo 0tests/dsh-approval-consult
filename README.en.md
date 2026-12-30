@@ -72,6 +72,9 @@ Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) in
 dsh plugin --profile web add dsh-approval-consult@latest
 ```
 
+pnpm 11 defaults to a [24-hour waiting period](https://pnpm.io/settings/dependency-resolution#minimumreleaseage), so `@latest` may temporarily select an older version.
+If DSH reports an incompatible version, retry once the new release is 24 hours old, or review the release notes and replace `@latest` with an exact version such as `@1.7.0`. pnpm may record an exception to the waiting period for that version.
+
 Or install the release tarball:
 
 1. Download `dsh-approval-consult-1.7.0.tgz` from
