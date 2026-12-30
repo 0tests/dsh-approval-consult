@@ -7,8 +7,8 @@
 
 ## 环境
 
-- 插件测试使用 Node.js ≥ 20。DSH 0.3.0-rc.5 和 0.4.0-rc.2 宿主要求 `^24.22.3 || >=26.13.1`。CI 跑 Node 20/24 × Ubuntu/Windows。
-- 适配目标为 DSH `0.3.0-rc.5` 和 `0.4.0-rc.2`，保留旧版 0.2.x 和 0.3.x 接口。用 `npm run test:upstream -- <DSH 源码目录>` 在 Node 24 下重放审查请求。参考[兼容性矩阵](docs/COMPATIBILITY.md)。
+- 插件测试使用 Node.js ≥ 20。DSH 0.4.1-alpha.1、0.3.0-rc.5 和 0.4.0-rc.2 宿主要求 `^24.22.3 || >=26.13.1`。CI 跑 Node 20/24 × Ubuntu/Windows。
+- 适配目标为 DSH `0.4.1-alpha.1`、`0.3.0-rc.5` 和 `0.4.0-rc.2`，保留旧版 0.2.x 和 0.3.x 接口。用 `npm run test:upstream -- <DSH 源码目录>` 在 Node 24 下重放审查请求。参考[兼容性矩阵](docs/COMPATIBILITY.md)。
 - 可选：`@deepseek-ai/dsh-experimental-auto-review`（审查 AI 通道）、`dsh-approval-timeout`（倒计时联动）。
   两者都**不是必需**：缺任何一个插件时对应 UI 会整体隐藏，这是必须保持的兼容性约定。
 
@@ -49,7 +49,7 @@
 ```bash
 npm test        # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check   # node --check lib/{index,impl,client}.js
-npm run test:upstream -- /path/to/deepseek-harness # 例如 dsh-v0.4.0-rc.2，Node >=24.9
+npm run test:upstream -- /path/to/deepseek-harness # 例如 dsh-v0.4.1-alpha.1，Node >=24.9
 npm run test:go -- /path/to/dsh-Go # 例如 v2.3.3，SDK、原生桥接和 Back 脚本
 ```
 
@@ -63,7 +63,8 @@ lib/index.js     # 稳定入口 shim（dynamic import + 可选 devWatch）
 lib/impl.js      # 宿主：捕获主/审查请求、侧调用、HTTP 路由、注入、能力检测、预设存储
 lib/client.js    # 浏览器端：胶囊 + 抽屉/底部弹层 + 常用问题编辑器（无构建，React.createElement）
 lib/dsh-go.js    # 可选 Go 原生面板、输入／动作、分页与数据订阅
-lib/review-policy.txt  # 官方 REVIEW_POLICY 兜底副本（运行时优先用捕获到的真实策略）
+lib/response-review.js # DSH 0.4.1 整批审查与审批日志关联
+lib/review-policy.txt  # 旧版单项 REVIEW_POLICY 兜底副本（运行时优先用捕获到的真实策略）
 tests/           # 纯函数单测、locale 对齐、策略抽取
 docs/            # 契约、兼容性、验收记录、发布清单
 ```

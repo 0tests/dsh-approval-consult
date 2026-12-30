@@ -9,13 +9,15 @@
 3. 选择执行 AI 或审查 AI，输入问题后发送。面板支持追问、重新评估、停止回答、翻页与复制。编辑页是当前设备的快照，可点「重读审批列表」核对最新状态；「实时回答」单独订阅同一会话的进展。收起面板后，在原审批卡点「允许一次」或「拒绝」。
 4. 已结束的记录可只读回看。咨询全文保存在引擎内存；重启进程或记录过期后，仅能从会话日志恢复仍可识别的审批材料。
 
-DSH 0.4 可以为自动审查指定不同的模型。审批详情会显示审查侧的服务商与模型。未捕获到原审查请求时，重新评估使用详情中标明的主模型。
+在 DSH 0.4.1-alpha.1 的 Auto 模式下，审查故障可能触发一次整批审批。面板列出调用数量、名称与参数预览。内容较长时点「查看全部调用」翻页。原卡上的决定适用于整批，审查明确拒绝后不会再询问。
+
+整批审批仅在捕获到原始审查请求时提供审查侧追问，缺失时可向执行 AI 提问。普通单项审批允许重评时，详情会标明将使用的主模型。
 
 审批选择与阅读位置保存在当前设备。每次提问都按宿主提供的会话、选中的咨询记录及审批状态校验。打开或刷新面板只读取数据，产生模型调用需要显式提问或重评。原生面板使用 Go 的多行输入控件；单个问题上限为 600 个 Unicode 标量，同时遵守宿主字符限制和 Go 的动作大小限制。图片、预设编辑、双问和转达可在完整 DSH Web 面板使用。
 
 ## 安装到 Android 本机引擎
 
-在 DSH Go 的社区目录中搜索 `dsh-approval-consult`。使用 DSH 0.4.0-rc.2、0.4.0-rc.1 或 0.3.0-rc.5 引擎时，建议安装 v1.6.2。如果目录尚未收录或更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.2) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/market.md)
+在 DSH Go 的社区目录中搜索 `dsh-approval-consult`。使用 DSH 0.4.1-alpha.1、0.4.0-rc.2 或 0.3.0-rc.5 引擎时，建议安装 v1.7.0。如果目录尚未收录或更新，可从 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.7.0) 下载插件包手动安装。[Go 市场收录流程](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/docs/plugins/market.md)
 
 手动安装时，解压 `.tgz`，把包含 `package.json` 与 `lib/` 的整个插件目录放在手机本机环境。在 Go 的本机终端运行以下命令，并将路径替换为实际目录。
 
@@ -48,7 +50,7 @@ npm run test:go -- /path/to/dsh-Go
 node /path/to/dsh-Go/sdk/plugin-kit/bin/check.mjs . --load
 
 # 可选：隔离安装浏览器测试依赖，不加入插件运行时依赖
-npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-rc.2 @deepseek-ai/dsh-app-boot@0.4.0-rc.2
+npm install --prefix .test-browser --ignore-scripts --no-audit --no-fund react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.1-alpha.1 @deepseek-ai/dsh-app-boot@0.4.1-alpha.1
 node tests/approval-order.mjs .test-browser
 node .test-browser/node_modules/playwright/cli.js install chromium
 npm run test:browser -- .test-browser /path/to/dsh-Go .browser-results

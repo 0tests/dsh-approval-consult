@@ -164,6 +164,19 @@ jobs:
         if: matrix.node == '24'
         run: npm run test:upstream -- .upstream-dsh-040-rc2
 
+      - name: Read DSH 0.4.1-alpha.1 source
+        if: matrix.node == '24'
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: c66d0951286d8351e85186dc50d660ae2703ba4c
+          path: .upstream-dsh-041-alpha1
+          sparse-checkout: packages/experimental/auto-review
+          persist-credentials: false
+      - name: Replay DSH 0.4.1-alpha.1 response review and approval
+        if: matrix.node == '24'
+        run: npm run test:upstream -- .upstream-dsh-041-alpha1
+
   native-contract:
     strategy:
       fail-fast: false
@@ -208,6 +221,7 @@ jobs:
           - '0.4.0-alpha.3'
           - '0.4.0-rc.1'
           - '0.4.0-rc.2'
+          - '0.4.1-alpha.1'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

@@ -3,8 +3,9 @@
 [![ci](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml/badge.svg)](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-approval-consult.svg)](https://www.npmjs.com/package/dsh-approval-consult)
-[![已验证支持 DSH Web 0.4.0-rc.2](https://img.shields.io/badge/DSH%20Web-0.4.0--rc.2-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)
-[![已验证支持 DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)
+[![已验证支持 DSH Web 0.4.1-alpha.1](https://img.shields.io/badge/DSH%20Web-0.4.1--alpha.1-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
+[![已验证支持 DSH Web 0.4.0-rc.2](https://img.shields.io/badge/DSH%20Web-0.4.0--rc.2-246293.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
+[![已验证支持 DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
 
 > [English](README.en.md) · 中文
 >
@@ -12,13 +13,15 @@
 
 这是一个本地 DSH 插件（宿主 Cordis 插件 + Web 面板 + 可选 DSH Go 原生面板），无构建步骤、无第三方运行时依赖。
 
-**v1.6.2 已验证支持 DSH Web 0.4.0-rc.2、0.4.0-rc.1、0.4.0-alpha.1 至 alpha.3 和 0.3.0-rc.5**，保留[此前支持的 0.3 和 0.2 版本](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)。已有用户升级后重启 `dsh web` 即可，无需改配置。
+**v1.7.0 已验证支持 DSH Web 0.4.1-alpha.1、0.4.0-rc.2 和 0.3.0-rc.5**，保留[此前支持的 0.4、0.3 和 0.2 版本](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)。已有用户升级后重启 `dsh web` 即可，无需改配置。
+
+**[0.4.1-alpha.1 的 Auto 审查](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.1-alpha.1/docs/upgrade-guide/v0.4.1-alpha.1/auto-review-response-review/guide.zh.md)改为按整次回复判断。** 审查出错且宿主请求你确认时，先查看整批工具和参数预览。允许或拒绝一次会影响清单中的每一项。审查明确拒绝其中任意一项时，整批停止，咨询台不会弹出人工审批。
 
 在 Windows 上折叠侧栏时，咨询入口会避开左上角菜单。发送图片前如果模型或服务商发生变化，咨询台会暂停这次发送，保留草稿并提示你确认。模型只返回工具调用时，自动重试仍使用最初的模型和上下文。
 
 子代理继承父会话历史时，面板只显示本次工具调用附带的说明。恢复旧审批时，即使后面的步骤复用了调用编号，原说明也会保留。
 
-如果你在 0.4 中为自动审查单独选了模型，咨询台会把追问发给本次实际参与审查的模型。两侧可以使用不同的服务商。没有捕获到原审查请求时，面板会在重新评估前显示将要使用的会话主模型。
+如果你在 0.4 中为自动审查单独选了模型，咨询台会把追问发给本次实际参与审查的模型。两侧可以使用不同的服务商。普通单项审批缺少原审查请求时，面板会在重新评估前显示将要使用的会话主模型。
 
 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 继续使用 `deepseek-flash`。宿主刷新模型列表后，咨询台会重新确认执行和审查通道的图片输入能力。
 
@@ -28,13 +31,7 @@ DSH Go 本机引擎可从聊天页 **「＋ → 审批咨询」** 打开面板�
 
 ## 为什么需要它
 
-Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行前做一次风险审查。审查拒绝后，用户会看到一张审批卡片：
-
-- **拒绝**：AI 会立刻收手，但它不知道你为什么拒绝；
-- **允许一次**：AI 继续跑，但它不知道审查 AI 提醒了什么；
-- 用户想弄明白审查意见，只能先拒绝、再把理由复制给 AI —— 又慢又容易丢上下文。
-
-审批咨询台把这一步搬到审批卡片旁边：
+当 DSH 显示工具审批卡，你可能想先知道这条命令会改哪些文件，或同一批里的另一项调用有什么风险。咨询台让你在作决定前直接提问。
 
 - 悬浮胶囊 → 面板（桌面右侧抽屉 / 手机底部弹层）；
 - 「执行 AI」「审查 AI」两条独立通道，可自由选择问谁，也可以「双问」；**没装官方自动审查插件时自动降级为只问执行 AI**（不显示审查 AI 相关入口与文案，`reviewerMode` 可强制开关）；
@@ -51,23 +48,23 @@ Auto 审查（`@deepseek-ai/dsh-experimental-auto-review`）会在工具执行�
 
 ## 安装
 
-插件本身要求 Node.js ≥ 20。运行 DSH 0.4.0-rc.2 或 0.3.0-rc.5 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
+插件本身要求 Node.js ≥ 20。运行 DSH 0.4.1-alpha.1、0.4.0-rc.2 或 0.3.0-rc.5 请使用宿主要求的 Node.js `^24.22.3 || >=26.13.1`。
 
 ### 方式 A：npm
 
 将 [npm 包](https://www.npmjs.com/package/dsh-approval-consult) 安装到 Web 使用的 profile，随后重启 `dsh web`。
 
 ```sh
-dsh plugin --profile web add dsh-approval-consult@1.6.2
+dsh plugin --profile web add dsh-approval-consult@1.7.0
 ```
 
 ### 方式 B：从 Release 安装（tarball）
 
-1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.2) 下载
-   `dsh-approval-consult-1.6.2.tgz`；
+1. 在 [GitHub Release](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.7.0) 下载
+   `dsh-approval-consult-1.7.0.tgz`；
 2. 打开 DSH Web → 左侧「插件」→「添加插件」→「安装第三方插件」，填这个 tarball 的绝对路径，
    或直接填下载链接
-   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.6.2/dsh-approval-consult-1.6.2.tgz`；
+   `https://github.com/0tests/dsh-approval-consult/releases/download/v1.7.0/dsh-approval-consult-1.7.0.tgz`；
 3. 安装完成后点「立即启用」，重启一次 `dsh web` 更稳。
 
 ### 方式 C：本地目录（源码 / 开发）
@@ -92,7 +89,7 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
 
 ## 使用
 
-1. 触发一个需要审批的工具调用（例如 Auto 审查拒绝一次中风险操作，或 sandbox 需要临时提权）。
+1. 等待 DSH 发出工具审批请求，例如沙箱临时提权或自动审查故障后转人工。
 2. 等待审批时，点当前对话输入区上方的「审批有疑问？」即可打开咨询。要移动入口，右键点击它（触屏长按，键盘聚焦后按菜单键或 Shift+F10），选择「调整位置」。拖到窗口内想放的位置，也可以用方向键微调，再点「完成」。位置保存在当前客户端；调整时点「恢复默认」可回到输入区旁。DSH Go 可从聊天「＋」进入咨询。
 3. 点胶囊打开面板：
    - 顶部：状态、工具名；若装有 `dsh-approval-timeout` 会显示倒计时与暂停入口（没装则完全不做这件事）；
@@ -106,10 +103,12 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
 
 若 DSH Web 的审批事件缺少能关联宿主记录的调用标识，面板会提示缺少材料，原卡的决定按钮仍可使用。
 
-### 审查 AI 的两种模式
+### 审查 AI 使用哪些材料
 
-- **已匹配到本次官方审查**：展示该次审查的风险、决定、理由和依据条数；支持旧版四段材料和新版逐条 JSON 消息。追问使用独立的解释提示词和本次审查材料。
-- **没有捕获到官方审查**（例如 sandbox 提权）：仅在参数和工具定义足够完整时提供「让审查 AI 重新评估」。材料从会话日志保守重建，按当前策略使用旧版四段格式或新版逐条消息格式；它与官方完整快照不保证等价。**结果只是参考意见，不是官方审批结论，也不会替用户批准工具执行。**
+- **0.4.1-alpha.1 整批审批**。咨询台按当前会话和步骤核对每项工具的调用编号、名称和顺序。审查失败时没有有效结论。捕获到原始请求后可以继续提问，缺少原始请求时只提供执行侧咨询。整批审批不做单项重评。清单无法核实时，请回到 DSH 原卡确认范围并决定。
+
+- **已匹配到旧版单项官方审查**：展示该次审查的风险、决定、理由和依据条数；支持四段材料和逐条 JSON 消息。追问使用独立的解释提示词和本次审查材料。
+- **普通单项审批**。沙箱提权等审批缺少官方审查记录时，材料完整才提供「让审查 AI 重新评估」。重评使用会话主模型和单项策略，仅供参考，不会产生官方决定。
 
 ### 没有装自动审查插件时
 
@@ -188,7 +187,7 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
 
 ### 5. 审查上下文兜底
 
-如果没能捕获到官方审查请求，宿主从会话日志重建 advisory 材料，并使用 `REVIEW_POLICY`（离线副本与 rc.4 一致，运行时可同步真实策略）。参数或 schema 缺失、材料超限时关闭重新评估，避免截断证据。详见上文「审查 AI 的两种模式」。
+普通单项审批的重评使用 `REVIEW_POLICY`。参数或工具定义缺失、材料超限时关闭重评。整批审查使用宿主的原始请求，跳过压缩和重试消息，不把失败原因当作模型结论。
 
 ### 6. 能力自适应（缺插件不报错、不显示不该显示的内容）
 
@@ -205,7 +204,7 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
 
 ### 8. 一键复制审查意见
 
-- 自动审查存在时，「本次审批」标题行右侧出现「复制意见」（`data-approval-consult-copy-opinion`）。
+- 有单项审查意见时，「本次审批」标题行右侧出现「复制意见」（`data-approval-consult-copy-opinion`）。
 - 复制出来的是一段可以直接粘进对话发给执行 AI 的纯文本，例如：
 
   ```text
@@ -233,7 +232,7 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
 | GET | `/dsh-approval-consult/poll?jobId=&cursor=` | 轮询流式结果的增量 |
 | POST | `/dsh-approval-consult/cancel` | `{jobId}` 停止回答 |
 | POST | `/dsh-approval-consult/relay` | 把审查 AI 回答/用户备注注入执行 AI 上下文 |
-| POST | `/dsh-approval-consult/review` | 对没有官方审查记录的审批做 advisory 重新评估 |
+| POST | `/dsh-approval-consult/review` | 对符合条件的普通单项审批做 advisory 重新评估 |
 | GET/POST | `/dsh-approval-consult/presets` | 读取/保存常用问题（`{executor?, reviewer?}`；最多 10 条、单条 ≤300 字） |
 | POST | `/dsh-approval-consult/presets/reset` | 恢复默认常用问题（删除数据目录里的 `presets.json`） |
 | GET | `/dsh-approval-consult/diag` | 默认返回聚合计数、能力开关和脱敏错误信息。开发诊断受 `devTools` 控制 |
@@ -251,12 +250,12 @@ dsh plugin --profile web add dsh-approval-consult@1.6.2
   `window.__ModuleLoader__` 客户端协议、同一批槽位），页面经 `dsh-app://app` 自定义协议反向代理到本地 host server。
   因此插件不需要改代码，**只需要装进桌面端使用的 `desktop` profile**（桌面端只启动该 profile）。
   安装方式与验证清单见 [`docs/DESKTOP.md`](docs/DESKTOP.md)。CLI / TUI 形态没有 UI，宿主插件本身无副作用。
-- **兼容性验证** 在 DSH Web `0.4.0-rc.2`、`0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` 的独立环境中安装插件包，用本地模拟模型验证了双通道咨询、图片能力刷新、转达、拒绝和下一轮上下文。其他版本见[兼容性说明](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)。
+- **兼容性验证** 在 DSH Web `0.4.1-alpha.1` 用本地模拟模型验证了整批转人工和明确拒绝两条路径。在 DSH Web `0.4.0-rc.2`、`0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` 的独立环境中安装插件包，用本地模拟模型验证了双通道咨询、图片能力刷新、转达、拒绝和下一轮上下文。其他版本见[兼容性说明](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)。
 - **倒计时集成**：检测到插件时才读取倒计时状态。全局取消会影响所有待审批项，需要用户确认并收到成功回执。
-- **与官方 `@deepseek-ai/dsh-experimental-auto-review` 的可选依赖**：未安装时只保留执行 AI 通道（见上文）；已安装时两条通道都可用，且审查侧优先复用官方审查请求。
+- **可选的自动审查插件**。未安装 `@deepseek-ai/dsh-experimental-auto-review` 时只保留执行 AI 通道。审查侧的追问取决于本次可用的材料。
 - **常用问题持久化**：用户编辑后写入 `<dataDir>/presets.json`（默认 `~/.dsh-approval-consult`；UTF-8、原子写入），优先于 `config.presets`；删掉该文件或点「恢复默认」即回到配置/内置默认。npm 安装升级不会覆盖用户配置，不写 profile patch。
 - **与 `dsh-notify` / `mobile-fix` 等插件无冲突**：不依赖、不修改官方审批卡片 DOM；不占用其他插件的 slot id。
-- **依赖的官方扩展面**：`REVIEW_POLICY` 前缀、`approval/request` waterfall、`llm/stream` waterfall、`agent.inject()`、`session.surface`。同步策略可运行 `node tests/extract-review-policy.mjs <auto-review/src/index.ts 或 lib/index.js>`；还需核对消息格式并运行 `npm run test:upstream -- <DSH 源码目录>`（Node >=24.9）。
+- **宿主接口**。通过 `approval/request`、`llm/stream`、`agent.inject()` 和会话事件对接 DSH。0.4.1-alpha.1 使用 `plugin:auto-review/review` 核对整批范围。旧版单项策略可用 `node tests/extract-review-policy.mjs <auto-review/src/index.ts 或 lib/index.js>` 提取。用 `npm run test:upstream -- <DSH 源码目录>` 回放对应版本（Node >=24.9）。
 - **已知限制**：
   - 线程在宿主内存，DSH 重启后随审批一起消失（审批本身也不跨重启）；插件热重载会保留状态，若记录仍丢失则 `/context` 会从会话日志重建（`approval/asked` 未 decided 即仍在等待），重建的记录带 `consultKey: "re:*"`；
   - 重建只能恢复审批与审查材料，**旧的主对话请求无法回溯**，因此旧会话恢复后「执行 AI」可能显示上下文不可用（审查 AI 可用）；
@@ -279,6 +278,8 @@ dsh-approval-consult/
 ├─ lib/
 │  ├─ index.js             # 稳定入口 shim（dynamic import + 可选 devWatch 热重载）
 │  ├─ impl.js              # 宿主实现：捕获 / 侧调用 / HTTP / 注入 / advisory / 能力检测 / 预设存储
+│  ├─ response-review.js   # 0.4.1 整批审批与审查请求匹配
+│  ├─ dsh-go.js            # Go 原生面板
 │  ├─ client.js            # 浏览器端：悬浮胶囊 + 抽屉/底部弹层 + 常用问题编辑器（无构建）
 │  └─ review-policy.txt    # 官方 REVIEW_POLICY 兜底副本（运行时优先使用捕获到的真实策略）
 ├─ docs/

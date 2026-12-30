@@ -1,14 +1,14 @@
 # 兼容性说明（COMPATIBILITY）
 
-> 2026-12-29 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
+> 2026-12-30 更新。Web 宿主、源码回放、浏览器和真机的验证范围见[验收记录](VERIFICATION.md)。
 
 ## 1. 运行环境矩阵
 
 | 项 | 已验证 | 说明 / 兜底 |
 | --- | --- | --- |
-| DSH Web | v1.6.2 使用打包插件和本地模拟模型验证 `0.4.0-rc.2`、`0.4.0-rc.1`、`0.4.0-alpha.1` 至 `alpha.3` 和 `0.3.0-rc.5` | 旧版 `0.3` 和 `0.2` 的宿主测试见[历史验收记录](VERIFICATION.md)。源码回放见下文 |
+| DSH Web | v1.7.0 在 `0.4.1-alpha.1` 和 `0.4.0-rc.2` 使用打包插件和本地模拟模型验证 | 旧版 `0.4.0`、`0.3` 和 `0.2` 的宿主测试见[历史验收记录](VERIFICATION.md)。源码回放见下文 |
 | DSH Go | `v1.0.15`、`v1.2.0`、`v1.5.0`、`v2.3.3` 原生协议 | 检查原生面板、聊天加号入口和双设备订阅。真机系统键盘另行验收 |
-| Node | 插件自身 `>=20.0.0` | 上述五个 DSH 0.4 版本与 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
+| Node | 插件自身 `>=20.0.0` | 上述 DSH 0.4 版本与 0.3.0-rc.3 至 rc.5 要求 `^24.22.3 || >=26.13.1`。DSH 0.2.2 要求 Node >=24.9 |
 | OS | Windows 11（真实），路径处理用 `node:path` | 无平台专属调用；macOS/Linux 预期可用（未实机验证，CI 跑 Ubuntu/Windows） |
 | 浏览器 | Microsoft Edge / Chrome（Chromium 120+） | 依赖 `HTMLElement.showPopover` 时自动降级为 fixed 层；`color-mix()` 失败时回退到 CSS 变量兜底色 |
 | 屏幕 | 历史桌面 1440×900 / 2552×1234、手机 390×844；本轮浏览器 393×852 / 852×393 | 模拟 330px / 200px 键盘遮挡；横屏短视口保留输入与发送，恢复高度后显示完整面板 |
@@ -85,6 +85,14 @@
 - [新文本文件权限](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.0-rc.2/docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.zh.md)由宿主管理。插件沿用宿主审批接口，拒绝写入后不会代为创建文件。
 - 图片能力按服务商和模型查询。发送前发现目标变化时，面板提示用户确认。已开始的咨询遇到仅含工具调用的回答时，纠正请求沿用原模型和消息前缀。验证使用本地模拟响应。
 
+## 1.10 DSH 0.4.1-alpha.1
+
+- v1.7.0 在两个版本范围中单独加入 `|| 0.4.1-alpha.1`，并在 `dshReleases` 中明确列出该版本。其他未验证的 0.4 版本不在声明内。CI 固定[官方提交](https://github.com/deepseek-ai/deepseek-harness/commit/c66d0951286d8351e85186dc50d660ae2703ba4c)，运行审查请求构造器、判定解析器和转人工流程。
+- [Auto 整批审查](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.1-alpha.1/docs/upgrade-guide/v0.4.1-alpha.1/auto-review-response-review/guide.zh.md)把同一条回复的顶层调用作为一组。`run_code` 包含内部调用。全安全调用可以免审。任一调用被拒绝时，宿主分别返回 `AUTO_REVIEW_DENIED` 和 `AUTO_REVIEW_STOPPED`。这些结果都不会产生可操作的审批。
+- 有人值守且审查失败时，宿主通过第一项发起整批审批。插件核对当前会话的 `assistant/message`、`plugin:auto-review/review` 和 `approval/asked`。只有完整匹配的审批才在 Web 面板显示整批决策按钮。Go 面板只读展示范围，决定仍在原卡完成。
+- 审查追问沿用捕获的原始材料和模型，排除压缩请求、纠错重试以及 `verdict` 工具。审查故障没有有效结论，整批审批不走旧版单项重评。普通工具审批仍走单项流程。
+- [Cordis 插件状态](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.1-alpha.1/docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-liveness/guide.zh.md)优先读取 `fiber.isReady`，旧版使用 `FiberState.ACTIVE`。
+
 ## 2. DSH 扩展面（必需）
 
 Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面板，无桥接时不注册；详情、安装和本阶段限制见 [DSH Go](DSH-GO.md)。
@@ -105,14 +113,14 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 
 | 插件 | 检测方式 | 已安装 | 未安装 |
 | --- | --- | --- | --- |
-| `@deepseek-ai/dsh-experimental-auto-review` | cordis registry 里的 plugin runtime name（`experimental-auto-review`） | 双通道可用；优先复用捕获到的审查请求 | 只保留「执行 AI」通道，隐藏审查 tab/双问/审查文案，`/ask`(reviewer) 与 `/review` 返回 409 |
+| `@deepseek-ai/dsh-experimental-auto-review` | cordis registry 里的 plugin runtime name（`experimental-auto-review`） | 审查侧按本次可用材料提供追问 | 只保留「执行 AI」通道，隐藏审查 tab/双问/审查文案，`/ask`(reviewer) 与 `/review` 返回 409 |
 | `dsh-approval-timeout` | registry name（`approval-timeout`） | 显示匹配到本次调用的倒计时；暂停此主机所有倒计时需手动确认 | 客户端**一次请求都不发**，不显示任何倒计时内容（无“未安装”提示） |
 | `dsh-notify` / `dsh-web-mobile-fix` 等 | 无依赖 | 无影响 | 无影响 |
 
 补充：
 
 - `reviewerMode: auto | on | off` 可强制审查能力；`timeoutAutoPause` 保留配置兼容性；全局暂停接口只接受手动确认。
-- 自动审查策略会在捕获到真实审查请求时**自动同步**（`/diag.config.reviewPolicySource = captured`），
+- 旧版单项策略会在捕获到匹配的真实请求时**自动同步**（`/diag.config.reviewPolicySource = captured`），
   避免 DSH 升级后 `lib/review-policy.txt` 过期；未捕获时使用内置副本。
 
 ## 4. 与其它插件冲突面
@@ -140,7 +148,7 @@ Go 原生部分另通过可选 `ctx.inject(['dshGo'], ...)` 注册 `consult` 面
 ```bash
 npm test          # 单元、安全、生命周期、兼容性、客户端竞态、locale/CSS
 npm run check     # 语法检查
-# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.0-rc.2
+# Node >=24.9，传入官方源码目录，例如 dsh-v0.4.1-alpha.1
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 

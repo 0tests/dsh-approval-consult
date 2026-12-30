@@ -3,8 +3,9 @@
 [![ci](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml/badge.svg)](https://github.com/0tests/dsh-approval-consult/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-approval-consult.svg)](https://www.npmjs.com/package/dsh-approval-consult)
-[![Tested on DSH Web 0.4.0-rc.2](https://img.shields.io/badge/DSH%20Web-0.4.0--rc.2-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)
-[![Tested on DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md)
+[![Tested on DSH Web 0.4.1-alpha.1](https://img.shields.io/badge/DSH%20Web-0.4.1--alpha.1-315ec3.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
+[![Tested on DSH Web 0.4.0-rc.2](https://img.shields.io/badge/DSH%20Web-0.4.0--rc.2-246293.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
+[![Tested on DSH Web 0.3.0-rc.5](https://img.shields.io/badge/DSH%20Web-0.3.0--rc.5-16803c.svg)](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md)
 
 > **English** · [中文主 README](README.md)
 
@@ -13,13 +14,15 @@ While a tool call is waiting for your approval, it lets you **ask the executing 
 auto-review AI independently** — two isolated channels, free-form Q&A plus common preset
 questions, without leaving the approval card.
 
-**v1.6.2 has been tested on DSH Web 0.4.0-rc.2, 0.4.0-rc.1, 0.4.0-alpha.1 through alpha.3, and 0.3.0-rc.5.** It retains [earlier 0.3 and 0.2 support](https://github.com/0tests/dsh-approval-consult/blob/v1.6.2/docs/COMPATIBILITY.md). Restart `dsh web` after upgrading. Existing settings carry over.
+**v1.7.0 has been tested on DSH Web 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5.** It retains [earlier 0.4, 0.3 and 0.2 support](https://github.com/0tests/dsh-approval-consult/blob/v1.7.0/docs/COMPATIBILITY.md). Restart `dsh web` after upgrading. Existing settings carry over.
+
+**[Auto mode in DSH 0.4.1-alpha.1](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.4.1-alpha.1/docs/upgrade-guide/v0.4.1-alpha.1/auto-review-response-review/guide.md) reviews all calls in a response together.** If the review fails and DSH asks you to decide, check the list of calls and argument previews. One decision applies to the entire list. If the reviewer denies any call, DSH stops all of them without asking for a manual decision.
 
 On Windows the floating button stays clear of the menu when the sidebar collapses. If the model or provider changes while the panel checks image support, it keeps your draft and asks you to confirm before trying again. An automatic retry after a tool-only reply uses the original model and prompt.
 
 When a subagent inherits the parent conversation, the panel shows only the explanation attached to the current tool call. Restored approvals keep their original explanation even if a later step reuses the call ID.
 
-DSH 0.4 lets you choose a separate auto-review model. Follow-ups go to the model that reviewed this call, which may use a different provider from the executor. If the original review request is missing, the panel shows the session's primary model before you request a fresh assessment.
+If you selected a separate review model, follow-ups use the original review request and model. A failed review has no verdict to copy. Without the original request, a batch supports executor questions only. If the list cannot be verified, check the native DSH card before deciding.
 
 [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) still uses `deepseek-flash`. The panel refreshes image support for each channel when the provider updates its model catalog.
 
@@ -35,7 +38,7 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 - **Ask the executor AI** — reuses the exact captured prefix of your main conversation request, so
   provider prompt cache mostly hits; answers include full task context.
-- **Ask the reviewer AI** using the material and verdict associated with this approval. An explanation prompt lets the model answer in prose. A separate classification path uses the official decision format. The reviewer’s answer enters the main chat only when you choose to relay it.
+- **Ask the reviewer AI** about the original material. The answer enters the main chat only when you relay it. For ordinary single-tool approvals with enough evidence, you can request a separate assessment from the session's primary model. This option is disabled for response-wide approvals.
 - **双问 (ask both)** — send one question to both sides, each answer stays in its own tab.
 - Executor Q&A is written back into the session as a labeled `approval-consult` context record
   (visible in the history panel; official Chat hides plain context rows).
@@ -62,17 +65,17 @@ notes or reject blindly. This plugin adds a consultation panel on top of the app
 
 ## Install
 
-The plugin requires Node `>=20`. Both DSH 0.4.0-rc.2 and 0.3.0-rc.5 require Node `^24.22.3 || >=26.13.1`.
+The plugin requires Node `>=20`. DSH 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5 require Node `^24.22.3 || >=26.13.1`.
 Install the [npm package](https://www.npmjs.com/package/dsh-approval-consult) into the Web profile and restart `dsh web`.
 
 ```bash
-dsh plugin --profile web add dsh-approval-consult@1.6.2
+dsh plugin --profile web add dsh-approval-consult@1.7.0
 ```
 
 Or install the release tarball:
 
-1. Download `dsh-approval-consult-1.6.2.tgz` from
-   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.6.2).
+1. Download `dsh-approval-consult-1.7.0.tgz` from
+   [GitHub Releases](https://github.com/0tests/dsh-approval-consult/releases/tag/v1.7.0).
 2. Open DSH Web → **Plugins** → **Add plugin** → **Install third-party plugin** and point it at the
    tarball's absolute path (or the download URL directly).
 3. Enable it and restart `dsh web` once.
@@ -122,7 +125,7 @@ browser fallbacks, data & privacy). Highlights:
 ```bash
 npm run check   # syntax
 npm test        # unit, security, lifecycle, compatibility, client races, locale and CSS
-# Node >=24.9, with a supported DSH checkout such as dsh-v0.4.0-rc.2
+# Node >=24.9, with a supported DSH checkout such as dsh-v0.4.1-alpha.1
 npm run test:upstream -- /path/to/deepseek-harness
 ```
 
@@ -132,11 +135,11 @@ Design docs live in `docs/` (contract, verification, dogfooding, compatibility, 
 ## License
 
 MIT. Third-party attributions in [NOTICE.md](NOTICE.md). The optional `review-policy.txt` is extracted
-from the MIT-licensed DSH auto-review package and is automatically refreshed from live review requests.
+from the MIT-licensed DSH auto-review package for legacy single-call assessments.
 
 ## Status
 
-We tested the packaged plugin in clean DSH Web profiles on 0.4.0-rc.2, 0.4.0-rc.1, 0.4.0-alpha.1 through alpha.3, and 0.3.0-rc.5 with local
+We tested the packaged plugin in isolated DSH Web profiles on 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5 with local
 model stubs. Both channels answered, the reviewer reply reached the main conversation on request,
 and rejecting the approval delivered the expected context on the next turn. Current DSH routes require
 an authenticated owner. Older Web servers continue to use `connection.requestRejection`.

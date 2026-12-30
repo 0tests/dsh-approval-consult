@@ -431,6 +431,7 @@ const check = (label) => {
     resolvePending: () => record,
     httpError,
     liveAgent: () => ({ inject: () => { injected += 1 } }),
+    approvalSubject: fn('approvalSubject'),
     describePendingForPrompt: () => '',
     makeInjectedMessage: (body) => ({ body }),
     summaryLine: (text) => text,

@@ -284,3 +284,32 @@ test('native record and thread pages reach entries beyond the initial snapshot',
   const older = await h.invoke('threads', { consultKey: r.key, page: 1, direction: 1 })
   assert.equal(older.patch.conversation.items.at(-1).action.args.threadId, 'q:0')
 })
+
+test('Go shows and pages every response call without a single-call re-evaluation', async t => {
+  const h = nativeHost(t)
+  h.main()
+  const calls = [
+    { id: 'a', name: 'shell', arguments: JSON.stringify({ command: 'echo ' + 'x'.repeat(2000) }) },
+    { id: 'b', name: 'run_code', arguments: '{"code":"second()"}' },
+  ]
+  h.append('assistant/message', { message: { role: 'assistant', id: 'm', content: calls.map(c => ({ ...c, type: 'tool-call' })) } })
+  h.append('plugin:auto-review/review', {
+    kind: 'failed', message: 'm', attended: true, failure: { code: 'ERROR', message: 'no review' },
+    calls: calls.map(c => ({ callId: c.id, name: c.name })),
+  }).ignorable = true
+  h.append('approval/asked', {
+    id: 'approval', callId: 'a', toolName: 'shell',
+    reason: "The auto-permission reviewer couldn't review 2 tool call(s) in this response: no review",
+  })
+  const nodes = snapshot(h, scoped('a'))
+  const view = JSON.stringify(nodes)
+  assert.match(view, /整批.*2 项/)
+  assert.doesNotMatch(view, /"id":"review"|"value":"reviewer"/)
+  const key = formIn(nodes).submit.args.consultKey
+  const args = { consultKey: key, page: 0, direction: 1 }
+  const result = await h.invoke('calls', args, scoped('a'))
+  assert.match(result.patch.reader.text, /run_code.*second\(\)/s)
+  assert.ok((await h.invoke('calls', args, scoped('b'))).toast)
+  assert.ok((await h.invoke('calls', args, 'B')).toast)
+  assert.equal(h.state.stats.sideCalls, 0)
+})
