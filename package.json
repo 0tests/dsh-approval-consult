@@ -1,9 +1,9 @@
 {
   "name": "dsh-approval-consult",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "license": "MIT",
   "type": "module",
-  "description": "Approval consultation for DeepSeek Harness. Tested on DSH Web 0.4.0-rc.2, 0.4.0-rc.1 and 0.3.0-rc.5. Ask the executor and reviewer separately before approving a tool call.",
+  "description": "Approval consultation for DeepSeek Harness. Tested on DSH Web 0.4.1-alpha.1, 0.4.0-rc.2 and 0.3.0-rc.5. Inspect all calls in an approval and ask the executor and reviewer separately.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/0tests/dsh-approval-consult.git"
@@ -23,6 +23,7 @@
   "files": [
     "lib/index.js",
     "lib/impl.js",
+    "lib/response-review.js",
     "lib/dsh-go.js",
     "lib/client.js",
     "lib/review-policy.txt",
@@ -36,22 +37,22 @@
     "NOTICE.md"
   ],
   "scripts": {
-    "test": "node tests/unit.mjs && node tests/locale-parity.mjs && node tests/css-classes.mjs && node tests/security.mjs && node tests/security-lifecycle.mjs && node tests/backend-budget-lifecycle.mjs && node tests/compatibility.mjs && node tests/client-lifecycle.mjs && node tests/web-approval-lifecycle.mjs && node tests/dsh-go.mjs && node tests/mobile.mjs",
+    "test": "node tests/unit.mjs && node tests/locale-parity.mjs && node tests/css-classes.mjs && node tests/security.mjs && node tests/security-lifecycle.mjs && node tests/backend-budget-lifecycle.mjs && node tests/compatibility.mjs && node tests/response-approval.mjs && node tests/client-lifecycle.mjs && node tests/web-approval-lifecycle.mjs && node tests/dsh-go.mjs && node tests/mobile.mjs",
     "test:upstream": "node tests/upstream-contract.mjs",
     "test:go": "node tests/dsh-go-contract.mjs",
     "test:browser": "node tests/mobile-browser.mjs",
-    "check": "node --check lib/impl.js && node --check lib/client.js && node --check lib/index.js && node --check lib/dsh-go.js"
+    "check": "node --check lib/impl.js && node --check lib/response-review.js && node --check lib/client.js && node --check lib/index.js && node --check lib/dsh-go.js"
   },
   "engines": {
     "node": ">=20.0.0",
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2"
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2 || 0.4.1-alpha.1"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
     "compatibility": {
-      "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2",
+      "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <=0.4.0-rc.2 || 0.4.1-alpha.1",
       "dshReleases": {
         "0.2.1-rc.2": "compatible",
         "0.2.2-rc.1": "compatible",
@@ -69,7 +70,8 @@
         "0.4.0-alpha.2": "compatible",
         "0.4.0-alpha.3": "compatible",
         "0.4.0-rc.1": "compatible",
-        "0.4.0-rc.2": "compatible"
+        "0.4.0-rc.2": "compatible",
+        "0.4.1-alpha.1": "compatible"
       }
     },
     "client": {

@@ -167,3 +167,36 @@ test('escaped Unicode data, local action patches and live summaries stay within 
     }
   } finally { dispose(); bridge.dispose() }
 })
+
+test('a response-wide approval reads long previews within the Go view and action budgets', async t => {
+  const bridge = sdk.createTestHost({ dir, caps: { app: '1.0.15' } })
+  t.after(() => bridge.dispose())
+  const h = host(t, {}, { native: { registerDshGo }, services: { dshGo: bridge.ctx.get('dshGo') } })
+  const calls = Array.from({ length: 6 }, (_, i) => ({
+    type: 'tool-call', id: 'c' + i, name: 'run_code', arguments: JSON.stringify({ code: '调用#' + i + '🚀'.repeat(1400) }),
+  }))
+  h.append('assistant/message', { message: { role: 'assistant', id: 'm', content: calls } })
+  h.append('plugin:auto-review/review', {
+    kind: 'failed', message: 'm', calls: calls.map(c => ({ callId: c.id, name: c.name })),
+    failure: { code: 'ERROR', message: 'unavailable' }, attended: true,
+  }).ignorable = true
+  h.append('approval/asked', {
+    id: 'batch', callId: 'c0', toolName: 'run_code',
+    reason: "The auto-permission reviewer couldn't review 6 tool call(s) in this response: unavailable",
+  })
+  const scope = { sessionId: 'A', callId: 'c0' }
+  for (const locale of ['zh-CN', 'en-US']) {
+    const { view, stats } = await bridge.view('consult', scope, { locale })
+    check(view)
+    assert.ok(stats.bytes <= 32768)
+    const key = view.children.find(n => n.type === 'form').submit.args.consultKey
+    const result = await bridge.invoke('consult', { action: 'calls', value: { consultKey: key, page: 999 }, scope, userGesture: true })
+    assert.deepEqual(result.issues, [])
+    const patch = result.effects.find(e => e.type === 'patch').data
+    check(view, patch)
+    assert.ok(Buffer.byteLength(JSON.stringify(patch)) <= 32768)
+    assert.equal(patch.reader.controls.length, 3)
+    assert.ok(patch.reader.text.length)
+    assert.ok(!/[\uD800-\uDFFF]/u.test(patch.reader.text), 'previews must preserve Unicode code points')
+  }
+})

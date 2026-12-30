@@ -9,7 +9,7 @@ function approvalClient(names, overrides = {}) {
   let activeSession = 'A', live
   const card = (key) => ({ kind: 'approval', key, callId: '1', answerable: true, answer: async (outcome) => answers.push([key, outcome]) })
   live = card('approval:1')
-  const h = client(['panelApproval', ...names], {
+  const h = client(['panelApproval', 'responseScope', ...names], {
     currentSession: { get: () => activeSession },
     pendingOf: (sessionId) => sessionId === activeSession ? live : null,
     URLSearchParams,
@@ -53,7 +53,7 @@ test('a Computer Use question taking the approval card never inherits a tool dec
     const answers = []
     const old = { kind: 'approval', key: 'card:1', callId: '1', answer: value => answers.push(value) }
     const entries = new Map([['A', old]])
-    const h = client(['safeGet', 'pendingOf', 'panelApproval', 'decide'], {
+    const h = client(['safeGet', 'pendingOf', 'panelApproval', 'responseScope', 'decide'], {
       currentSession: { get: () => 'A' },
       statusSourceIsPendingMap: true,
       statusSource: { getSnapshot: () => entries },
@@ -67,6 +67,18 @@ test('a Computer Use question taking the approval card never inherits a tool dec
     assert.deepEqual(answers, [])
     assert.equal(h.state.store.resolved, true)
   }
+})
+
+test('a whole-response approval waits for verified scope, even before the first context arrives', async () => {
+  const h = approvalClient(['decide'])
+  h.first.reason = "The auto-permission reviewer couldn't review 2 tool call(s) in this response: failed"
+  await h.ctx.decide(h.first, 'allowed-once')
+  h.state.store.pending = { response: { verified: false, calls: [] } }
+  await h.ctx.decide(h.first, 'allowed-once')
+  assert.deepEqual(h.answers, [])
+  h.state.store.pending = { response: { verified: true, calls: [{ callId: '1' }, { callId: '2' }] } }
+  await h.ctx.decide(h.first, 'allowed-once')
+  assert.deepEqual(h.answers, [['approval:1', 'allowed-once']])
 })
 
 test('decision re-reads the official card before the next React render', async () => {
@@ -213,7 +225,7 @@ test('first accepted question and terminal answer invalidate mounted history con
 })
 
 test('history distinguishes pending, unknown outcome and cancellation', () => {
-  const h = client(['HistoryItem'], {
+  const h = client(['HistoryItem', 'ResponseScope'], {
     OUTCOME_KEYS: { cancelled: 'outcomeCancelled' },
     h: (type, props, ...children) => ({ type, children }),
     fmt: (text) => text, formatDateTime: () => '',

@@ -1,5 +1,5 @@
 // Optional real-browser fixture. Install test-only dependencies outside the plugin:
-// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.0-rc.2 @deepseek-ai/dsh-app-boot@0.4.0-rc.2
+// npm install --prefix ../mobile-browser react@19.3.1 react-dom@19.3.1 playwright@1.56.1 @deepseek-ai/dsh-client-ui-approval@0.4.1-alpha.1 @deepseek-ai/dsh-app-boot@0.4.1-alpha.1
 // node tests/mobile-browser.mjs ../mobile-browser ../dsh-go ../browser-results
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync } from 'node:fs'
@@ -71,6 +71,36 @@ mkdirSync(output, { recursive: true })
 const errors = []
 try {
   await testDesktopPosition(browser, `http://127.0.0.1:${server.address().port}`, require, output)
+  for (const verified of [true, false]) {
+    const batch = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true })
+    batch.setDefaultTimeout(5000)
+    const calls = verified ? [
+      { callId: 'call-1', name: 'shell', argumentsPreview: 'echo first' },
+      { callId: 'call-2', name: 'run_code', argumentsPreview: '<img src=x> second' },
+    ] : []
+    await batch.route('**/dsh-approval-consult/context?*', route => route.fulfill({ json: {
+      ok: true, pending: { ...pending, response: { verified, calls } }, consultKey: 'ac:A',
+      executor: { available: true }, reviewer: { available: verified, failed: true },
+      features: { timeoutAvailable: false }, threads: { executor: [], reviewer: [] },
+    } }))
+    await batch.goto(`http://127.0.0.1:${server.address().port}/`)
+    await batch.locator('.ac-pill').click()
+    const scope = batch.locator('.ac-response')
+    await scope.waitFor()
+    await batch.screenshot({ path: resolve(output, verified ? 'response-approval.png' : 'response-unverified.png'), animations: 'disabled' })
+    if (verified) {
+      assert.match(await scope.innerText(), /整批.*2 项/)
+      assert.match(await scope.innerText(), /run_code.*<img src=x> second/s)
+      assert.equal(await scope.locator('img').count(), 0)
+      assert.equal(await batch.locator('.ac-copy-opinion').count(), 0)
+      await batch.getByRole('button', { name: '拒绝全部 2 项' }).click()
+      assert.deepEqual(await batch.evaluate(() => window.decisions), [['approval:1', 'rejected']])
+    } else {
+      assert.match(await scope.innerText(), /未能核对/)
+      assert.equal(await batch.locator('.ac-decide button:enabled').count(), 0)
+    }
+    await batch.close()
+  }
   const context = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   const page = await context.newPage()
   page.setDefaultTimeout(10000)

@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.7.0] - 2026-12-30
+
+- 已验证支持 DSH Web [0.4.1-alpha.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.1-alpha.1)。保留原有版本范围和配置，升级后请重启 `dsh web`。
+- Auto 审查故障转人工时，Web 和 Go 面板列出整次回复中的调用及参数预览。Web 决策按钮显示影响的调用数。清单无法核对时请在 DSH 原卡处理。
+- 追问复用原始审查材料和实际审查模型，排除压缩与纠错消息。整批审批不提供单项重评。Auto 明确拒绝时尊重宿主最终决定。
+- 兼容新版 Cordis 就绪状态。新增[官方源码回放与浏览器测试](docs/VERIFICATION.md)，覆盖整批拒绝、会话隔离与历史回看。
+
 ## [1.6.2] - 2026-12-29
 
 - 支持 DSH Web [0.4.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2)。保留旧版安装范围和已有配置。升级后请重启 `dsh web`。

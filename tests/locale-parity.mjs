@@ -59,7 +59,7 @@ assert.deepEqual(extraInEn, [], `EN 多出 key: ${extraInEn.join(', ')}`)
 assert.deepEqual(emptyValues, [], `空文案: ${emptyValues.join(', ')}`)
 
 // Two answers about one tool call are still a single approval.
-const { ctx } = client(['HistoryItem', 'fmt'], {
+const { ctx } = client(['HistoryItem', 'ResponseScope', 'fmt'], {
   OUTCOME_KEYS: {}, formatDateTime: () => '',
   h: (_tag, _props, ...children) => children.join(' '),
 })

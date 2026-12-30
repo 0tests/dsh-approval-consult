@@ -393,6 +393,8 @@ test('optional plugin detection accepts iterable fibers and requires an active i
     )
   }
   fixtures.push({ fibers: new Set([{ state: 3 }, { state: 2 }]), active: true })
+  fixtures.push({ fibers: new Set([{ isReady: true }]), active: true })
+  fixtures.push({ fibers: new Set([{ isLive: true, isReady: false, state: 2 }]), active: false })
   for (const { fibers, active } of fixtures) {
     h.ctx.registry.set('review', { name: 'experimental-auto-review', fibers })
     h.ctx.registry.set('timeout', { name: 'approval-timeout', fibers })

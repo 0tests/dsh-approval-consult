@@ -104,6 +104,9 @@ v1.6.1 起，`executor.assistantNote` 只取当前会话中发起本次根调用
 **能力开关（2026-10-31 新增，缺插件适配）**：
 
 - DSH 0.4 可单独选择自动审查模型。展示审查侧目标时读取 `reviewer.provider` 和 `reviewer.model`。v1.6.0 起，尚未分类的临时审查也会返回这两个字段。旧版缺少字段时可省略具体模型名。
+- v1.7.0 起，DSH 0.4.1-alpha.1 的整批审批在 `pending.response` 返回 `{ verified, calls: [{ callId, name, argumentsPreview }] }`。单项旧协议省略此字段。`pending.callId` 和 `toolName` 保留第一项，整个清单共用一个 `approvalId` 和 `consultKey`。历史条目也保留 `response`。预览仅供阅读，可能以 `…` 结尾。
+- `verified: false` 时 `calls` 为空。客户端不显示决策按钮，提示用户回到原卡核实。核实成功时只对同一张仍可回答的宿主卡调用一次 `answer`。
+- 整批审批表示 Auto 审查故障，`reviewer.failed` 为真。原始审查请求可用时允许追问，判定为空。缺少原始请求时 `reviewer.available` 为假。两种情况均不得发起单项重评。审查功能关闭时 `reviewer` 仍为 `null`，调用范围可见。
 - `reviewerAvailable`：宿主检测官方自动审查插件是否安装/启用（`reviewerMode: auto`）。为 `false` 时：
   客户端**隐藏审查 AI tab、双问、审查侧文案与重新评估入口**，只保留执行 AI；宿主 `/ask`(reviewer)、
   `/review` 返回 `409 reviewer-unavailable`；`reviewer` 字段为 `null`，`compare:false`。
@@ -136,7 +139,7 @@ v1.6.1 起，`executor.assistantNote` 只取当前会话中发起本次根调用
   "error": null }
 ```
 
-- 已捕获官方审查时该接口直接返回官方结论（`advisory:false, reused:true`）。
+- 已捕获官方审查时该接口直接返回官方结论（`advisory:false, reused:true`）。 整批故障没有可复用的判定。已捕获请求时返回 `ok:false` 和错误说明，未捕获时返回 409。
 - 调用耗时约 6–10s；按钮需要 loading 态与失败重试。
 - 成功后用返回的 risk/decision/reason 立即更新上下文卡片，然后开放提问。
 
@@ -224,7 +227,7 @@ Web 的 `PendingApproval.key` 是浏览器递增的渲染标识，绑定本地�
 
 打开、关闭或切换面板会更新请求代数。`/context`、`/ask`、`/review`、图片上传的延迟响应只能写回发起时的面板；同面板静默刷新复用在途请求；显式刷新使用新的请求序号。停止回答或接受宿主终态快照后，已经发出的 poll 响应不得再次追加正文或恢复 streaming。
 
-宿主支持 rc.2 逐条 JSON 审查消息和旧四段材料，客户端继续消费同一套 reviewer 字段。审查失败、中止、截断或风险/决定不合法时不提供有效结论；缺少工具参数/schema 时 advisory 不可用。能力开关以可选插件实际 ACTIVE 状态为准。
+宿主支持 0.4.1-alpha.1 的整批请求、旧版逐条 JSON 审查消息和四段材料，客户端继续消费同一套 reviewer 字段。审查失败、中止、截断或风险/决定不合法时不提供有效结论；缺少工具参数/schema 时 advisory 不可用。能力开关以可选插件实际 ACTIVE 状态为准。
 
 ```js
 const store = {
@@ -263,7 +266,7 @@ const store = {
    回答因输出预算被截断（`turn.truncated === true`，宿主 finish reason = length）时**仍会注入**，
    但注入文本带“被截断”说明，面板显示“回答被截断”标签；用户停止或审批结束导致流被取消
    （`status === 'cancelled'`）的回答**不会注入**。
-8. 决策：面板底部提供“拒绝 / 允许一次”，直接调用 `pending.answer(...)`（与官方审批卡片同一动作）。
+8. 决策：面板底部提供“拒绝 / 允许一次”或标有总数的整批按钮，直接调用 `pending.answer(...)`（与官方审批卡片同一动作）。
    成功后显示“已提交决定”；审批结束（pending 消失）时显示结束态与 outcome 文案，保留全部问答。
    官方审批卡片仍在页面上，两边都可点，竞态由 PendingApproval 自身一次性语义处理（调用方 catch）。
 9. 审批结束后面板**不自动关闭**：顶部显示结束 banner，用户可继续阅读，手动关闭。
